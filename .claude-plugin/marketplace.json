@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "rumble",
+  "description": "Local marketplace for the Rumble plugin.",
+  "owner": { "name": "Jules Richard" },
+  "plugins": [
+    {
+      "name": "rumble",
+      "description": "Implement → independent review loop, then handoff to a human via PR.",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}

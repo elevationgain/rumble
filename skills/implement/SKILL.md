@@ -1,0 +1,92 @@
+---
+name: implement
+description: Build one unit of work with an implement → independent review loop, then hand off to a human through a PR. Use when the user runs /rumble:implement with a plan file (optionally a section or phase) or a written description of what to build.
+argument-hint: <plan-file[#section] | description>
+---
+
+# /rumble:implement
+
+Runs the loop: the `rumble:implementer` agent writes the code and tests, a
+separate `rumble:reviewer` agent reviews it, and the two go back and forth
+until the reviewer approves. Then a PR is opened for a human. You
+orchestrate. You don't write product code yourself, and you never merge.
+
+Input: `$ARGUMENTS`
+
+Working files go in `$WORK`: this session's scratchpad directory if it has
+one, otherwise a `mktemp -d` directory. Never write them into the repo.
+
+## 0. Load the project config
+
+Read `.claude/rumble.md`. If it doesn't exist, draft one from
+`${CLAUDE_PLUGIN_ROOT}/templates/rumble.md`. Fill it in from the project's
+`CLAUDE.md`, `AGENTS.md`, test and CI config, package scripts and any
+testing doc, then show it to the user. Write it only once they approve, and
+tell them to commit it with the work.
+
+## 1. Pin down the brief
+
+- **Plan file given:** read it. If no section or phase is named and the plan
+  has more than one, ask which one. A brief is one PR-sized unit.
+- **Description given:** turn it into a brief of 3–8 bullets: what changes,
+  acceptance criteria, which test layers apply. Show it to the user and get
+  a yes before starting.
+
+These, and step 0, are the only places the loop asks the user anything.
+Write the brief to `$WORK/brief.md`. Both agents get the same brief, word
+for word.
+
+## 2. Branch
+
+Follow the config's "Branching and PRs" section. Absent other rules:
+`git fetch origin`, then confirm the base branch is in sync with its
+remote (`git rev-list --left-right --count origin/<base>...<base>` prints
+`0 0`). If it isn't, stop and tell the user. Then branch off it as
+`<type>/<short-description>`. If you're already on a non-base branch for
+this work, stay on it.
+
+## 3. Loop (max 4 rounds)
+
+Each round:
+
+1. **Implement.** Spawn `rumble:implementer` (Agent tool). Pass it the brief,
+   the round number, and from round 2 on the reviewer's full previous
+   review. Wait for its report.
+2. **Commit the round** so the reviewer sees a stable diff:
+   `git add -A && git commit -m "<summary> (round N)"`.
+3. **Review.** Spawn a **fresh** `rumble:reviewer` every round, so no
+   reviewer inherits the implementer's context. Pass it the brief, the base
+   branch, the round number, and, from round 2 on, the previous findings
+   with the implementer's "Findings addressed" section. Don't pass the rest
+   of the implementer's report. The reviewer reads the diff itself.
+4. **Decide** from the reviewer's `Verdict:` line:
+   - `APPROVE` → go to step 4 (handoff).
+   - `CHANGES_REQUESTED` → next round.
+   - The same blocking finding comes back unchanged for a second time, or
+     round 4 ends without approval → stop looping and go to step 4 with
+     status **needs human decision**.
+
+Append each round's implementer report and review to `$WORK/log.md`.
+
+Give the user a one-line status at each step change, e.g. "round 2: reviewer
+requested 3 changes (2 blocking)".
+
+## 4. Hand off to a human
+
+1. Run the config's gate yourself, plus each extra layer the diff touches
+   whose prerequisites are available. If anything fails after an APPROVE,
+   run one more implementer → reviewer round. Never hand off red.
+2. Check the diff contains only this work: `git log --oneline <base>..HEAD`.
+3. `git push -u origin HEAD`, then open the PR with `gh pr create`. Title:
+   what the change does. Body:
+   - **Summary**: 2–4 bullets from the brief
+   - **Rumble result**: approved in round N, or needs a human decision on
+     finding(s) X
+   - **Testing strategy**: the reviewer's final checklist, verbatim
+   - **Checks**: what ran locally and the result; anything not run, and why
+   - **For the human reviewer**: nits the loop left, unresolved findings,
+     and the implementer's open concerns
+   - the round log from `$WORK/log.md` in a collapsed `<details>` block
+   - any attribution footer the session requires
+4. Stop. Give the user the PR URL and one line on what needs their eyes.
+   The loop never merges.
