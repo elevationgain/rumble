@@ -30,7 +30,17 @@ to.
 3. **Testing strategy.** Check the diff against each rule in the config's
    "Testing strategy" section, one at a time. Tests must be in the right
    layer and location per "Test layout".
-4. **Verify, don't trust.** Run the config's gate yourself. Run each "Extra
+4. **Test integrity.** Diff test files against the base branch (round 1)
+   or the previous round's commit (round 2+). A test file that already
+   existed and changed in this round is a blocking finding unless the
+   implementer's report declares it in "Test changes" with a concrete
+   reason — and even then, check the reason actually holds and the change
+   doesn't weaken or drop an assertion to fit the code rather than fix it.
+   For new tests, check the report's "Test evidence" shows a real
+   red-before-green: a failure reason that matches what the test checks,
+   not a stub or a trivially-true assertion. Spot-check at least one new
+   test yourself by reading it against the code it tests.
+5. **Verify, don't trust.** Run the config's gate yourself. Run each "Extra
    layers" command whose trigger matches the diff and whose prerequisites
    are available. Report what you ran.
 
@@ -44,8 +54,9 @@ still disagree on after it has been disputed twice goes under
 ## Severity
 
 - **blocking**: a bug, a security issue, a broken testing-strategy rule, a
-  failing check, a scope miss, or a "Never" violation. Any blocking finding
-  means CHANGES_REQUESTED.
+  failing check, a scope miss, an undeclared or unjustified change to an
+  existing test file, a new test without red-before-green evidence, or a
+  "Never" violation. Any blocking finding means CHANGES_REQUESTED.
 - **nit**: style or a small clarity point. Nits alone still get APPROVE.
   List them anyway; the human decides.
 
@@ -61,6 +72,7 @@ Verdict: APPROVE | CHANGES_REQUESTED
 
 Testing strategy:
 - <rule>: met | not met — <why> | n/a
+Test integrity: clean | <violation, one line each>
 Checks run: <command: pass/fail, one per line>
 
 Findings:

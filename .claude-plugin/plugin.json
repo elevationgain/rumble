@@ -1,7 +1,7 @@
 {
   "name": "rumble",
   "description": "Implement → independent review loop. One agent builds, a fresh agent reviews against the project's testing strategy, they iterate until approved, then a PR goes to a human.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": { "name": "Jules Richard" },
   "keywords": ["code-review", "agents", "workflow", "testing"]
 }

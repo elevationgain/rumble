@@ -131,14 +131,20 @@ conflict. `<run_id>` is `<YYYY-MM-DD>-<branch name with / replaced by ->`.
   "disputed": 1,
   "withdrawn": 1,
   "unresolved": 0,
+  "test_integrity_violations": 0,
   "handoff_sha": "<full sha>",
   "retro": null
 }
 ```
 
 Counts come from `$WORK/log.md` and cover every round: each finding id
-counts once, at its severity when first raised. `plugin_version` and
-`config_sha` tie the run to the guidance it ran under, so a change in
-quality can be traced to a change in the prompts or the config.
-`/rumble:retro` fills `retro` later. A run that stops before handoff
-writes no record.
+counts once, at its severity when first raised. `test_integrity_violations`
+counts findings from the reviewer's "Test integrity" check (an undeclared
+test-file change, or a new test missing red-before-green evidence) across
+all rounds, whether or not they were later withdrawn — this number should
+be zero far more often than it isn't; a nonzero value across many runs is
+a signal the implementer's instructions on this need sharpening.
+`plugin_version` and `config_sha` tie the run to the guidance it ran
+under, so a change in quality can be traced to a change in the prompts or
+the config. `/rumble:retro` fills `retro` later. A run that stops before
+handoff writes no record.
