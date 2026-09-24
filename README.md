@@ -32,9 +32,18 @@ To work on Rumble itself, point the marketplace at a local clone
 
 ## Use
 
+In a repo with `.claude/rumble.md`, just ask for the change: "build phase 1
+of docs/roles-plan.md", "reject non-integer ratings with a 400". A
+SessionStart hook sees the config and tells Claude to send code changes
+through the loop. Questions, docs-only edits and trivial one-liners are
+left alone, and "no rumble" or "just do it" opts a request out.
+
+Repos without the config are untouched. The hook prints nothing there.
+
+To start it explicitly:
+
 ```
 /rumble:implement docs/roles-plan.md#phase-1
-/rumble:implement add a 400 for non-integer ratings on the rating route
 ```
 
 ## Per-project config
@@ -54,4 +63,5 @@ approve.
 | `agents/implementer.md` | Writes code and tests, runs the gate, reports |
 | `agents/reviewer.md` | Read-only review; returns a verdict and findings |
 | `skills/implement/SKILL.md` | The orchestrator |
+| `hooks/` | SessionStart hook that switches Rumble on where `.claude/rumble.md` exists |
 | `templates/rumble.md` | Starting point for a project's config |

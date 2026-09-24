@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Build one unit of work with an implement → independent review loop, then hand off to a human through a PR. Use when the user runs /rumble:implement with a plan file (optionally a section or phase) or a written description of what to build.
+description: Build one unit of work with an implement → independent review loop, then hand off to a human through a PR. Use when the user runs /rumble:implement, or when the repo has .claude/rumble.md and the user asks for a code change that will end up in a PR (a feature, fix, refactor, tests, or a plan section). Not for questions, docs-only edits, trivial one-liners, or when the user says to skip Rumble.
 argument-hint: <plan-file[#section] | description>
 ---
 
