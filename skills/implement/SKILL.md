@@ -52,8 +52,19 @@ Each round:
 1. **Implement.** Spawn `rumble:implementer` (Agent tool). Pass it the brief,
    the round number, and from round 2 on the reviewer's full previous
    review. Wait for its report.
-2. **Commit the round** so the reviewer sees a stable diff:
-   `git add -A && git commit -m "<summary> (round N)"`.
+2. **Commit the round** so the reviewer sees a stable diff. Stage by name
+   only the files in the report's "Changed" and "Tests added/changed"
+   lines (`git add -- <paths>`), never `git add -A` or `git add .`. Then
+   check `git status --porcelain`:
+   - A changed or untracked file the report doesn't list: build output
+     the gitignore should cover, or something the implementer didn't
+     report. Leave it unstaged and mention it in the status line; if it
+     looks like part of the work, ask the implementer about it next round.
+   - A staged file that looks like a secret (`.env*`, `*.pem`, `*.key`,
+     `*.p12`, credentials or token files): unstage it and stop. Tell the
+     user.
+
+   Then `git commit -m "<summary> (round N)"`.
 3. **Review.** Spawn a **fresh** `rumble:reviewer` every round, so no
    reviewer inherits the implementer's context. Pass it the brief, the base
    branch, the round number, and, from round 2 on, the previous findings
