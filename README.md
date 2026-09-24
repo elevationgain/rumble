@@ -22,11 +22,13 @@ brief ─▶ implementer ─▶ commit ─▶ reviewer (fresh each round)
 ## Install
 
 ```
-/plugin marketplace add ~/Projects/rumble
+/plugin marketplace add elevationgain/rumble
 /plugin install rumble@rumble
 ```
 
-For development, run `claude --plugin-dir ~/Projects/rumble` instead.
+To work on Rumble itself, point the marketplace at a local clone
+(`/plugin marketplace add ~/Projects/rumble`), or run
+`claude --plugin-dir ~/Projects/rumble`.
 
 ## Use
 
