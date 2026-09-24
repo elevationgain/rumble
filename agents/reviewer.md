@@ -19,7 +19,9 @@ to.
 ## What to check
 
 1. **Correctness.** Read `git diff <base>...HEAD` plus any uncommitted
-   changes. Read enough of the surrounding code to follow each change. Look
+   changes, ignoring `.claude/rumble/` (Rumble's own run records, not part
+   of the work). Read enough of the surrounding code to follow each
+   change. Look
    for real bugs: wrong logic, missing auth or permission checks, unsafe
    handling of user input, unhandled error paths, and every item under the
    config's "Review focus".

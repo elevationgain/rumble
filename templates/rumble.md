@@ -3,6 +3,9 @@
 Read by the Rumble implementer, reviewer and `/rumble:implement`. Keep it
 short: point at the project's existing docs instead of restating them.
 
+Rules added by `/rumble:retro` carry a `<!-- from misses/<file> -->`
+comment pointing at the miss that prompted them. Keep those comments.
+
 ## Base branch
 
 main
