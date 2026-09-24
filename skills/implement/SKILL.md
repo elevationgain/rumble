@@ -52,8 +52,19 @@ Each round:
 1. **Implement.** Spawn `rumble:implementer` (Agent tool). Pass it the brief,
    the round number, and from round 2 on the reviewer's full previous
    review. Wait for its report.
-2. **Commit the round** so the reviewer sees a stable diff:
-   `git add -A && git commit -m "<summary> (round N)"`.
+2. **Commit the round** so the reviewer sees a stable diff. Stage by name
+   only the files in the report's "Changed" and "Tests added/changed"
+   lines (`git add -- <paths>`), never `git add -A` or `git add .`. Then
+   check `git status --porcelain`:
+   - A changed or untracked file the report doesn't list: build output
+     the gitignore should cover, or something the implementer didn't
+     report. Leave it unstaged and mention it in the status line; if it
+     looks like part of the work, ask the implementer about it next round.
+   - A staged file that looks like a secret (`.env*`, `*.pem`, `*.key`,
+     `*.p12`, credentials or token files): unstage it and stop. Tell the
+     user.
+
+   Then `git commit -m "<summary> (round N)"`.
 3. **Review.** Spawn a **fresh** `rumble:reviewer` every round, so no
    reviewer inherits the implementer's context. Pass it the brief, the base
    branch, the round number, and, from round 2 on, the previous findings
@@ -77,7 +88,11 @@ requested 3 changes (2 blocking)".
    whose prerequisites are available. If anything fails after an APPROVE,
    run one more implementer → reviewer round. Never hand off red.
 2. Check the diff contains only this work: `git log --oneline <base>..HEAD`.
-3. `git push -u origin HEAD`, then open the PR with `gh pr create`. Title:
+3. **Record the run** (see "Run record" below). Take
+   `handoff_sha=$(git rev-parse HEAD)` first, then write the record and
+   commit only that file: `git add .claude/rumble/runs/<run_id>.json &&
+   git commit -m "rumble: record run <run_id>"`.
+4. `git push -u origin HEAD`, then open the PR with `gh pr create`. Title:
    what the change does. Body:
    - **Summary**: 2–4 bullets from the brief
    - **Rumble result**: approved in round N, or needs a human decision on
@@ -87,6 +102,43 @@ requested 3 changes (2 blocking)".
    - **For the human reviewer**: nits the loop left, unresolved findings,
      and the implementer's open concerns
    - the round log from `$WORK/log.md` in a collapsed `<details>` block
+   - this line, verbatim apart from the values, which `/rumble:retro`
+     parses: `Rumble run: <run_id> · handoff <handoff_sha>`
    - any attribution footer the session requires
-4. Stop. Give the user the PR URL and one line on what needs their eyes.
-   The loop never merges.
+5. Stop. Give the user the PR URL and one line on what needs their eyes.
+   The loop never merges. After the PR merges, `/rumble:retro <PR#>`
+   captures what the human changed.
+
+## Run record
+
+One JSON file per run at `.claude/rumble/runs/<run_id>.json`, committed
+with the work. One file per run, not a shared log, so parallel PRs never
+conflict. `<run_id>` is `<YYYY-MM-DD>-<branch name with / replaced by ->`.
+
+```json
+{
+  "run_id": "2026-09-24-feat-reject-bad-ratings",
+  "date": "2026-09-24",
+  "brief": "<one line>",
+  "branch": "feat/reject-bad-ratings",
+  "base": "main",
+  "plugin_version": "<version from ${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json>",
+  "config_sha": "<git hash-object .claude/rumble.md, first 7 chars>",
+  "result": "approved | needs-human",
+  "rounds": 2,
+  "round1_verdict": "APPROVE | CHANGES_REQUESTED",
+  "findings": { "blocking": 3, "nit": 2 },
+  "disputed": 1,
+  "withdrawn": 1,
+  "unresolved": 0,
+  "handoff_sha": "<full sha>",
+  "retro": null
+}
+```
+
+Counts come from `$WORK/log.md` and cover every round: each finding id
+counts once, at its severity when first raised. `plugin_version` and
+`config_sha` tie the run to the guidance it ran under, so a change in
+quality can be traced to a change in the prompts or the config.
+`/rumble:retro` fills `retro` later. A run that stops before handoff
+writes no record.

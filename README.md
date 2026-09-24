@@ -9,7 +9,9 @@ brief ─▶ implementer ─▶ commit ─▶ reviewer (fresh each round)
               ▲                        │
               └── CHANGES_REQUESTED ───┤
                                        ▼ APPROVE
-                          full gate ─▶ PR ─▶ human
+                          full gate ─▶ PR ─▶ human ─▶ merge
+                                                        │
+        .claude/rumble.md ◀── approved edits ◀── /rumble:retro
 ```
 
 - **Up to 4 rounds.** The implementer can dispute a finding and the reviewer
@@ -46,6 +48,23 @@ To start it explicitly:
 /rumble:implement docs/roles-plan.md#phase-1
 ```
 
+## Learning from misses
+
+Each run commits a record to `.claude/rumble/runs/<run_id>.json`: rounds,
+findings, the verdict, and the plugin version and config hash it ran
+under. The PR body carries a `Rumble run: <id> · handoff <sha>` line.
+
+After the PR merges, run `/rumble:retro <PR#>`. It reads what the human
+changed after handoff and what they commented, sorts each correction
+(Wrong / Gap / Override, and why the reviewer let it through), and asks
+you to grade them. Confirmed misses go to `.claude/rumble/misses/`, and
+misses that no rule covered become proposed `.claude/rumble.md` edits,
+applied only if you approve them. The agents never read the misses
+folder; only the rules you approved reach them.
+
+Aggregate runs with `jq -s . .claude/rumble/runs/*.json`. Round-1
+approval rate and misses per retro are the numbers to watch.
+
 ## Per-project config
 
 Each project keeps a `.claude/rumble.md` with its base branch, gate
@@ -63,5 +82,7 @@ approve.
 | `agents/implementer.md` | Writes code and tests, runs the gate, reports |
 | `agents/reviewer.md` | Read-only review; returns a verdict and findings |
 | `skills/implement/SKILL.md` | The orchestrator |
+| `skills/retro/SKILL.md` | Post-merge capture: grade misses, propose config edits |
 | `hooks/` | SessionStart hook that switches Rumble on where `.claude/rumble.md` exists |
 | `templates/rumble.md` | Starting point for a project's config |
+| `templates/miss.md` | One graded miss, written by `/rumble:retro` |
