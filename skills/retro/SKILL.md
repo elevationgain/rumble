@@ -40,10 +40,11 @@ No miss files, no edits to run records.
 - **`--auto <evidence.json>`**: run by `templates/rumble-retro.yml` after
   a merge. The evidence file is the output of `scripts/retro_evidence.py`
   that already exited 0. There is no human to ask: grade on your own
-  (step 4 is skipped) and let the rules PR be the grading. Don't commit,
-  push, switch branches or open PRs; the workflow opens the rules PR from
-  what you leave behind (step 5). `$OUT` is the directory holding the
-  evidence file.
+  (step 4 is skipped) and let the rules PR be the grading. Post nothing
+  and don't label, commit, push, switch branches or open PRs: write your
+  results to files (step 5) and the workflow posts the comment, adds the
+  label and opens the rules PR from them. `$OUT` is the directory holding
+  the evidence file.
 
 `$WORK` is this session's scratchpad directory if it has one, otherwise a
 `mktemp -d` directory (in `--auto`, use `$OUT`).
@@ -80,8 +81,9 @@ For context on what the loop was asked to do, read
 
 The JSON has `run_id`, `handoff`, `head`, `commits` (post-handoff
 commits, first-parent, no merges, ignoring `.claude/rumble/`), `diff`
-(their patches), `comments` (human review, inline and conversation
-comments; bots excluded) and `rebased`. If `rebased` is true the branch
+(their patches), `comments` (review, inline and conversation comments
+from the repo's owners, members and collaborators; bots and everyone
+else excluded) and `rebased`. If `rebased` is true the branch
 was rewritten after handoff, so commits are unusable: say so and work
 from comments only.
 
@@ -151,10 +153,13 @@ excerpts: no line numbers, no machine-local paths, no personal names
    Include `not-a-miss` rows so the grading is complete. Keep the
    `<!-- rumble-retro -->` marker: it is how later retros find this one
    and how `retro_evidence.py` knows not to count it as a human comment.
-   Post with `gh pr comment <N> --body-file $WORK/retro-comment.md`.
-2. **Label it.**
+   - **Interactive:** post with
+     `gh pr comment <N> --body-file $WORK/retro-comment.md`.
+   - **`--auto`:** write it to `$OUT/retro-comment.md` and don't post it;
+     the workflow does.
+2. **Label it** (interactive only; in `--auto` the workflow labels it).
    `gh label create rumble-retro --force --color 5319e7 --description "Rumble retro done"`,
-   then `gh api -X POST repos/{owner}/{repo}/issues/<N>/labels -f 'labels[]=rumble-retro'`.
+   then `gh pr edit <N> --add-label rumble-retro`.
 3. **Rules PR**, only if at least one rule survives. Its body, in
    `$WORK/pr-body.md`: one line saying merging approves these rules and
    closing rejects them, a link to #<N>, the grading table, and one block

@@ -6,8 +6,12 @@
 # - PRs without a `Rumble run:` line, and Rumble PRs that merged as handed
 #   off with no human comments, stop at the evidence step: no model call,
 #   no output.
-# - Otherwise the retro posts a grading comment and a `rumble-retro` label
-#   on the merged PR. That job can't push: its token has read-only contents.
+# - Otherwise Claude grades the misses and writes its results to files.
+#   It can read only the checkout, the evidence and the Rumble plugin, run
+#   only read-only gh/git commands, and can't post, push or reach the API
+#   key. A later step with no model posts the grading comment and adds the
+#   `rumble-retro` label on the merged PR. That job can't push: its token
+#   has read-only contents.
 # - If the retro proposes rules, a second job (no model) applies only the
 #   `.claude/rumble.md` change to a `chore/rumble-retro-<N>` branch and
 #   opens a PR. Merging it approves the rules; closing it rejects them.
@@ -46,6 +50,7 @@ jobs:
       pull-requests: write
     outputs:
       rules: ${{ steps.rules.outputs.rules }}
+      base_sha: ${{ steps.base.outputs.sha }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -53,6 +58,10 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.base.ref }}
           fetch-depth: 0
+
+      - name: Record the base commit
+        id: base
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Fetch Rumble
         run: git clone -q --depth 1 --branch "$RUMBLE_REF" https://github.com/elevationgain/rumble "$RUNNER_TEMP/rumble"
@@ -71,6 +80,10 @@ jobs:
             *) exit "$code" ;;
           esac
 
+      - name: Drop git credentials before the model runs
+        if: steps.evidence.outputs.act == 'true'
+        run: git config --local --unset-all http.https://github.com/.extraheader || true
+
       - uses: actions/setup-node@v4
         if: steps.evidence.outputs.act == 'true'
         with:
@@ -80,17 +93,36 @@ jobs:
         if: steps.evidence.outputs.act == 'true'
         run: npm install -g @anthropic-ai/claude-code
 
+      # PR comments are untrusted input to this step. --restricted confines
+      # file tools to the checkout and the two --add-dir directories and
+      # ignores the repo's own Claude settings; Bash is limited to read-only
+      # gh and git commands; subprocesses don't inherit ANTHROPIC_API_KEY.
       - name: Run /rumble:retro
         if: steps.evidence.outputs.act == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         run: |
           claude -p "/rumble:retro $PR --auto $RUNNER_TEMP/retro/evidence.json" \
             --plugin-dir "$RUNNER_TEMP/rumble" \
-            --add-dir "$RUNNER_TEMP/retro" \
+            --add-dir "$RUNNER_TEMP/retro" "$RUNNER_TEMP/rumble" \
+            --restricted --strict-mcp-config \
+            --tools "Read,Grep,Glob,Write,Edit,Bash" \
             --permission-mode dontAsk \
-            --allowedTools "Read Grep Glob Write Edit Bash(gh pr view *) Bash(gh pr comment *) Bash(gh search prs *) Bash(gh label create *) Bash(gh api *) Bash(git log *) Bash(git show *) Bash(git diff *)" \
+            --allowedTools "Read Grep Glob Write Edit Bash(gh pr view *) Bash(gh search prs *) Bash(git log *) Bash(git show *) Bash(git diff *)" \
             --max-budget-usd 5
+
+      - name: Post the retro and label the PR
+        if: steps.evidence.outputs.act == 'true'
+        run: |
+          comment="$RUNNER_TEMP/retro/retro-comment.md"
+          if [ ! -s "$comment" ]; then
+            echo "The retro wrote no comment (already done, or it stopped early)."
+            exit 0
+          fi
+          gh pr comment "$PR" --body-file "$comment"
+          gh label create rumble-retro --force --color 5319e7 --description "Rumble retro done"
+          gh pr edit "$PR" --add-label rumble-retro
 
       - name: Collect proposed rules
         id: rules
@@ -123,9 +155,11 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      # The commit the retro ran on, so the patch applies even if the base
+      # branch moved since.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.ref }}
+          ref: ${{ needs.retro.outputs.base_sha }}
 
       - uses: actions/download-artifact@v4
         with:
@@ -135,6 +169,10 @@ jobs:
       - name: Open the rules PR
         run: |
           branch="chore/rumble-retro-$PR"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            echo "::notice::$branch already exists (a re-run?); leaving it and its PR alone."
+            exit 0
+          fi
           git switch -c "$branch"
           # Only .claude/rumble.md can change, whatever the patch contains.
           git apply --include=.claude/rumble.md "$RUNNER_TEMP/rules/rules.patch"

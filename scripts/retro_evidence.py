@@ -10,8 +10,12 @@ authenticated for it. Reads the PR, parses `Rumble run: <run_id> · handoff
 - commits on the PR head after <handoff> (first-parent, no merges, so an
   "Update branch" merge of the base doesn't count), ignoring anything that
   only touches `.claude/rumble/`, with their patches
-- human review, inline and conversation comments (bots, empty review
-  bodies and earlier retro comments excluded)
+- human review, inline and conversation comments from people with write
+  access (author_association OWNER, MEMBER or COLLABORATOR), read through
+  the REST API, where bots show as `type: Bot`. Bots, outsiders, empty
+  review bodies and earlier retro comments are excluded: on a public repo
+  anyone can comment, and a comment must not be able to trigger a paid
+  model run or feed it instructions.
 
 If <handoff> isn't an ancestor of the head (the branch was rebased after
 handoff), commits are unusable: only comments count and `rebased` is true.
@@ -37,6 +41,8 @@ RUN_LINE = re.compile(
 # Marks a comment posted by /rumble:retro itself; never evidence.
 RETRO_MARKER = "<!-- rumble-retro -->"
 PATHSPEC = ["--", ".", ":(exclude).claude/rumble"]
+# People who can push to the repo. Anyone else's comment is not evidence.
+TRUSTED = {"OWNER", "MEMBER", "COLLABORATOR"}
 
 
 class Failure(Exception):
@@ -69,43 +75,57 @@ def parse_json_stream(text):
 
 def is_bot(user):
     user = user or {}
-    login = user.get("login") or ""
-    return bool(user.get("is_bot")) or user.get("type") == "Bot" or login.endswith("[bot]")
+    return user.get("type") == "Bot" or (user.get("login") or "").endswith("[bot]")
 
 
-def keep(user, body):
-    return bool((body or "").strip()) and not is_bot(user) and RETRO_MARKER not in body
+def keep(item):
+    """A REST review or comment that counts as human evidence."""
+    body = item.get("body") or ""
+    return (bool(body.strip())
+            and not is_bot(item.get("user"))
+            and item.get("author_association") in TRUSTED
+            and RETRO_MARKER not in body)
 
 
-def human_comments(pr_view, inline):
+def author(item):
+    return (item.get("user") or {}).get("login")
+
+
+def human_comments(reviews, inline, conversation):
     out = []
-    for r in pr_view.get("reviews") or []:
-        if keep(r.get("author"), r.get("body")):
+    for r in reviews:
+        if keep(r):
             out.append({
                 "kind": "review",
-                "author": (r.get("author") or {}).get("login"),
+                "author": author(r),
                 "state": r.get("state"),
                 "body": r["body"],
             })
     for c in inline:
-        if keep(c.get("user"), c.get("body")):
+        if keep(c):
             out.append({
                 "kind": "inline",
-                "author": (c.get("user") or {}).get("login"),
+                "author": author(c),
                 "path": c.get("path"),
                 "line": c.get("line") if c.get("line") is not None else c.get("original_line"),
                 "body": c["body"],
                 "url": c.get("html_url"),
             })
-    for c in pr_view.get("comments") or []:
-        if keep(c.get("author"), c.get("body")):
+    for c in conversation:
+        if keep(c):
             out.append({
                 "kind": "conversation",
-                "author": (c.get("author") or {}).get("login"),
+                "author": author(c),
                 "body": c["body"],
-                "url": c.get("url"),
+                "url": c.get("html_url"),
             })
     return out
+
+
+def rest_list(path):
+    return parse_json_stream(run(
+        "gh", "api", f"repos/{{owner}}/{{repo}}/{path}", "--paginate",
+    ).stdout)
 
 
 def post_handoff_commits(handoff, head):
@@ -133,7 +153,7 @@ def is_ancestor(handoff, head):
 def collect(pr):
     view = json.loads(run(
         "gh", "pr", "view", str(pr), "--json",
-        "number,title,url,state,body,headRefName,baseRefName,reviews,comments",
+        "number,title,url,state,body,headRefName,baseRefName",
     ).stdout)
     result = {
         "pr": pr,
@@ -168,10 +188,13 @@ def collect(pr):
     else:
         result["rebased"] = True
 
-    inline = parse_json_stream(run(
-        "gh", "api", f"repos/{{owner}}/{{repo}}/pulls/{pr}/comments", "--paginate",
-    ).stdout)
-    result["comments"] = human_comments(view, inline)
+    # REST, not `gh pr view --json reviews,comments`: GraphQL shows a bot as a
+    # bare login ("github-actions") with nothing marking it as a bot.
+    result["comments"] = human_comments(
+        rest_list(f"pulls/{pr}/reviews"),
+        rest_list(f"pulls/{pr}/comments"),
+        rest_list(f"issues/{pr}/comments"),
+    )
 
     if result["commits"] or result["comments"]:
         result["act"] = True

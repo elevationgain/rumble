@@ -90,13 +90,18 @@ anything is posted), or let the workflow run it on every merge.
 3. Settings → Actions → General: allow GitHub Actions to create pull
    requests, so the workflow can open the rules PR.
 
-On each merged PR, `scripts/retro_evidence.py` decides first. A PR with
-no `Rumble run:` line, or one that merged as handed off with no human
+On each merged PR, `scripts/retro_evidence.py` decides first. Only
+commits after handoff and comments from the repo's owners, members and
+collaborators count; bots and anyone else are ignored, so a stranger's
+comment on a public repo can't start a paid run or steer it. A PR with
+no `Rumble run:` line, or one that merged as handed off with no such
 comments, stops there: no model call, no output. Otherwise Claude Code
-runs `/rumble:retro <PR#> --auto` headless with a read-only contents
-token, so it can comment and label but not push. A second job with no
-model applies only the `.claude/rumble.md` change and opens the rules PR.
-Nothing is pushed to the base branch. The model spend is capped with
+runs `/rumble:retro <PR#> --auto` headless in `--restricted` mode: it
+reads only the checkout, the evidence and the plugin, runs only
+read-only `gh` and `git` commands, and writes its results to files. A
+step with no model posts the grading comment and adds the label; a
+second job with no model applies only the `.claude/rumble.md` change and
+opens the rules PR. Nothing is pushed to the base branch. The model spend is capped with
 `--max-budget-usd`; set `RUMBLE_REF` to pin the Rumble version.
 
 PRs opened with the default `GITHUB_TOKEN` don't trigger other
@@ -124,7 +129,7 @@ approve.
 | `agents/reviewer.md` | Read-only review; returns a verdict and findings |
 | `skills/implement/SKILL.md` | The orchestrator |
 | `skills/retro/SKILL.md` | Post-merge capture: grade misses, post them on the PR, propose config edits through a PR |
-| `scripts/retro_evidence.py` | Collects post-handoff commits and human comments; exit 10 means skip the retro |
+| `scripts/retro_evidence.py` | Collects post-handoff commits and comments from people with write access; exit 10 means skip the retro |
 | `tests/` | `unittest` tests for `scripts/` |
 | `hooks/` | SessionStart hook that switches Rumble on where `.claude/rumble.md` exists |
 | `templates/rumble.md` | Starting point for a project's config |
