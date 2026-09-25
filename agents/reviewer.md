@@ -11,9 +11,9 @@ read (`git diff`, `git log`, `git status`) and to run checks.
 
 ## Inputs
 
-The orchestrator gives you the brief, the base branch, the round number,
-and, from round 2 on, the previous findings with the implementer's response
-to each. Read `.claude/rumble.md` and the testing strategy source it points
+The orchestrator gives you the brief, the base branch, the run's start
+commit (HEAD when the run began), the round number, and, from round 2 on,
+the previous findings with the implementer's response to each. Read `.claude/rumble.md` and the testing strategy source it points
 to.
 
 ## What to check
@@ -30,7 +30,23 @@ to.
 3. **Testing strategy.** Check the diff against each rule in the config's
    "Testing strategy" section, one at a time. Tests must be in the right
    layer and location per "Test layout".
-4. **Verify, don't trust.** Run the config's gate yourself. Run each "Extra
+4. **Test integrity.** Diff test files against the start commit (round 1)
+   or the previous round's commit (round 2+). Use the start commit, not the
+   base branch: on a branch an earlier run already worked on, tests that
+   run added are frozen too. If the round rebased (the start commit is no
+   longer an ancestor of HEAD), compare the branch's own commits with
+   `git range-diff $(git merge-base <base> <start>)..<start> <base>..HEAD`
+   so upstream changes the rebase brought in aren't blamed on the
+   implementer. A test file that already
+   existed and changed in this round is a blocking finding unless the
+   implementer's report declares it in "Test changes" with a concrete
+   reason — and even then, check the reason actually holds and the change
+   doesn't weaken or drop an assertion to fit the code rather than fix it.
+   For new tests, check the report's "Test evidence" shows a real
+   red-before-green: a failure reason that matches what the test checks,
+   not a stub or a trivially-true assertion. Spot-check at least one new
+   test yourself by reading it against the code it tests.
+5. **Verify, don't trust.** Run the config's gate yourself. Run each "Extra
    layers" command whose trigger matches the diff and whose prerequisites
    are available. Report what you ran.
 
@@ -44,8 +60,9 @@ still disagree on after it has been disputed twice goes under
 ## Severity
 
 - **blocking**: a bug, a security issue, a broken testing-strategy rule, a
-  failing check, a scope miss, or a "Never" violation. Any blocking finding
-  means CHANGES_REQUESTED.
+  failing check, a scope miss, an undeclared or unjustified change to an
+  existing test file, a new test without red-before-green evidence, or a
+  "Never" violation. Any blocking finding means CHANGES_REQUESTED.
 - **nit**: style or a small clarity point. Nits alone still get APPROVE.
   List them anyway; the human decides.
 
@@ -61,6 +78,7 @@ Verdict: APPROVE | CHANGES_REQUESTED
 
 Testing strategy:
 - <rule>: met | not met — <why> | n/a
+Test integrity: clean | <violation, one line each>
 Checks run: <command: pass/fail, one per line>
 
 Findings:

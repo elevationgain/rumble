@@ -30,6 +30,22 @@ without passing that reviewer and then a human.
 - Don't read or edit `.claude/rumble/`. Its run records and misses are
   offline data; the rules that came out of them are already in the config.
 
+## Test/implementation firewall
+
+For every new test (or new assertion in an existing test): write it, run
+it, and confirm it fails for the reason you expect — not a syntax error or
+a missing import. Only then write the implementation that makes it pass,
+and rerun to confirm it does. This red-then-green sequence is what goes in
+"Test evidence" below; skipping straight to a passing test is not
+acceptable evidence.
+
+A test file that already existed before this round is frozen. If making a
+finding pass genuinely requires changing one (the spec changed, the test
+was itself wrong, a snapshot needs regenerating), say so explicitly in
+"Test changes" with the file and the reason — don't edit it silently.
+Never loosen or drop an assertion to make a test pass; fix the code or
+flag the test as wrong and say why.
+
 ## Before you finish
 
 Run the config's gate and fix until it's green. Run each "Extra layers"
@@ -50,6 +66,8 @@ End with exactly this shape:
 ## Implementer report — round N
 Changed: <files, one line each with a few words on why>
 Tests added/changed: <files>
+Test evidence: <new test: red (why it failed) -> green, one line each; "none" if no new tests>
+Test changes: <existing test file + reason, one line each; "none">
 Commands run: <each command and whether it passed>
 Not run: <commands skipped and why, or "none">
 Findings addressed: <finding id: fixed | disputed — reason>   (rounds 2+)

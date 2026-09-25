@@ -19,6 +19,10 @@ brief ─▶ implementer ─▶ commit ─▶ reviewer (fresh each round)
   as unresolved rather than looping.
 - **The reviewer is read-only and independent.** It gets the brief and the
   diff, not the implementer's reasoning, and runs the checks itself.
+- **Tests are load-bearing, not decoration.** New tests need red-before-green
+  evidence; an existing test can't be edited without a declared reason. The
+  reviewer treats an undeclared test change or a test with no red evidence
+  as blocking.
 - **The loop never merges.**
 
 ## Install
