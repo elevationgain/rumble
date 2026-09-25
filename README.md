@@ -11,7 +11,15 @@ brief ─▶ implementer ─▶ commit ─▶ reviewer (fresh each round)
                                        ▼ APPROVE
                           full gate ─▶ PR ─▶ human ─▶ merge
                                                         │
-        .claude/rumble.md ◀── approved edits ◀── /rumble:retro
+                              retro_evidence.py (in CI) ◀┘
+                                 │ exit 0         │ exit 10
+                                 ▼                ▼
+                   /rumble:retro --auto        nothing
+                                 │
+               grading comment + rumble-retro label on the merged PR
+                                 │ rules proposed?
+                                 ▼
+          chore/rumble-retro-<N> PR ─▶ human merges ─▶ .claude/rumble.md
 ```
 
 - **Up to 4 rounds.** The implementer can dispute a finding and the reviewer
@@ -58,13 +66,42 @@ Each run commits a record to `.claude/rumble/runs/<run_id>.json`: rounds,
 findings, the verdict, and the plugin version and config hash it ran
 under. The PR body carries a `Rumble run: <id> · handoff <sha>` line.
 
-After the PR merges, run `/rumble:retro <PR#>`. It reads what the human
-changed after handoff and what they commented, sorts each correction
-(Wrong / Gap / Override, and why the reviewer let it through), and asks
-you to grade them. Confirmed misses go to `.claude/rumble/misses/`, and
-misses that no rule covered become proposed `.claude/rumble.md` edits,
-applied only if you approve them. The agents never read the misses
-folder; only the rules you approved reach them.
+After the PR merges, the retro reads what the human changed after
+handoff and what they commented, sorts each correction (Wrong / Gap /
+Override, and why the reviewer let it through), and grades it. Its
+results live on GitHub, not in your repo:
+
+- a comment on the merged PR with the grading table, and a
+  `rumble-retro` label (later retros search these for repeat misses)
+- if a miss no rule covered, a PR from `chore/rumble-retro-<N>` that
+  changes only `.claude/rumble.md`, each rule tagged
+  `<!-- from #<N> -->`, with the evidence in its body. Merging it
+  approves the rules; closing it rejects them.
+
+The agents only ever see rules a human merged.
+
+Run it by hand with `/rumble:retro <PR#>` (you grade each miss before
+anything is posted), or let the workflow run it on every merge.
+
+### The retro workflow
+
+1. Copy `templates/rumble-retro.yml` to `.github/workflows/rumble-retro.yml`.
+2. Add an `ANTHROPIC_API_KEY` repository secret.
+3. Settings → Actions → General: allow GitHub Actions to create pull
+   requests, so the workflow can open the rules PR.
+
+On each merged PR, `scripts/retro_evidence.py` decides first. A PR with
+no `Rumble run:` line, or one that merged as handed off with no human
+comments, stops there: no model call, no output. Otherwise Claude Code
+runs `/rumble:retro <PR#> --auto` headless with a read-only contents
+token, so it can comment and label but not push. A second job with no
+model applies only the `.claude/rumble.md` change and opens the rules PR.
+Nothing is pushed to the base branch. The model spend is capped with
+`--max-budget-usd`; set `RUMBLE_REF` to pin the Rumble version.
+
+PRs opened with the default `GITHUB_TOKEN` don't trigger other
+workflows, so CI won't run on the rules PR on its own. Close and reopen
+it, or push to it, to start CI.
 
 Aggregate runs with `jq -s . .claude/rumble/runs/*.json`. Round-1
 approval rate and misses per retro are the numbers to watch.
@@ -86,7 +123,10 @@ approve.
 | `agents/implementer.md` | Writes code and tests, runs the gate, reports |
 | `agents/reviewer.md` | Read-only review; returns a verdict and findings |
 | `skills/implement/SKILL.md` | The orchestrator |
-| `skills/retro/SKILL.md` | Post-merge capture: grade misses, propose config edits |
+| `skills/retro/SKILL.md` | Post-merge capture: grade misses, post them on the PR, propose config edits through a PR |
+| `scripts/retro_evidence.py` | Collects post-handoff commits and human comments; exit 10 means skip the retro |
+| `tests/` | `unittest` tests for `scripts/` |
 | `hooks/` | SessionStart hook that switches Rumble on where `.claude/rumble.md` exists |
 | `templates/rumble.md` | Starting point for a project's config |
-| `templates/miss.md` | One graded miss, written by `/rumble:retro` |
+| `templates/miss.md` | Format of one miss block in a rules PR body |
+| `templates/rumble-retro.yml` | GitHub workflow that runs the retro when a Rumble PR merges |
