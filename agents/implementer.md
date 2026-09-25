@@ -27,8 +27,8 @@ without passing that reviewer and then a human.
   starts with a test that fails without the fix.
 - Never commit, push, or open PRs. The orchestrator does that.
 - Obey the config's "Never" list.
-- Don't read or edit `.claude/rumble/`. Its run records and misses are
-  offline data; the rules that came out of them are already in the config.
+- Don't read or edit `.claude/rumble/`. Its run records are offline data;
+  the rules that came out of past retros are already in the config.
 
 ## Test/implementation firewall
 

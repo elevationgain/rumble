@@ -1,29 +1,15 @@
----
-date:             # YYYY-MM-DD
-run_id:           # from .claude/rumble/runs/
-pr:               # PR number
-category:         # Wrong | Gap | Override
-severity:         # high | medium | low
-escaped_because:  # rule-missing | reviewer-missed | brief-thin | human-knowledge
-recurrence:       # first-seen | seen-before (link prior entries)
-applied_edit:     # the rumble.md line added, or "none"
----
+<!-- One miss block in a rules PR body, written by /rumble:retro. One per
+     miss that a proposed rule comes from. -->
 
-## What
+### M<n>: <one-line what>
 
-<What the loop got wrong, missed, or had overridden.>
+`<category>` · `<severity>` · `<escaped_because>` · `<first-seen | seen-before: #<M>, ...>`
 
-## Evidence
+**Evidence.** <The post-handoff change or the review comment. Symbols,
+repo-relative paths and short excerpts, not line numbers.>
 
-<The post-handoff change or the review comment. Symbols and repo-relative
-paths, not line numbers.>
+**Why the reviewer didn't catch it.** <Which rule should have covered it,
+or why none did.>
 
-## Why the reviewer didn't catch it
-
-<Which rule should have covered it, or why none did.>
-
-## Proposed edit
-
-<A concrete .claude/rumble.md rule (or a plugin prompt change, for
-reviewer-missed) that would catch this next time. A proposal until the
-human approves it.>
+**Proposed rule.** <The `.claude/rumble.md` line, with its section and its
+`<!-- from #<N> -->` comment.>

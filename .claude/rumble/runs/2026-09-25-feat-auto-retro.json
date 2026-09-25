@@ -1,0 +1,18 @@
+{
+  "run_id": "2026-09-25-feat-auto-retro",
+  "date": "2026-09-25",
+  "brief": "Run the retro automatically when a Rumble PR merges, and keep its results out of the repo",
+  "branch": "feat/auto-retro",
+  "base": "main",
+  "plugin_version": "0.4.0",
+  "config_sha": "f8c5086",
+  "result": "approved",
+  "rounds": 2,
+  "round1_verdict": "CHANGES_REQUESTED",
+  "findings": { "blocking": 2, "nit": 4 },
+  "disputed": 1,
+  "withdrawn": 1,
+  "unresolved": 0,
+  "test_integrity_violations": 0,
+  "handoff_sha": "5ead3aa9aedb491e416cc55772461cb9de65f645"
+}

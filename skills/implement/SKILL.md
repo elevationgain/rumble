@@ -119,7 +119,8 @@ requested 3 changes (2 blocking)".
    - any attribution footer the session requires
 5. Stop. Give the user the PR URL and one line on what needs their eyes.
    The loop never merges. After the PR merges, `/rumble:retro <PR#>`
-   captures what the human changed.
+   (or the project's `rumble-retro` workflow) captures what the human
+   changed.
 
 ## Run record
 
@@ -145,8 +146,7 @@ conflict. `<run_id>` is `<YYYY-MM-DD>-<branch name with / replaced by ->`.
   "withdrawn": 1,
   "unresolved": 0,
   "test_integrity_violations": 0,
-  "handoff_sha": "<full sha>",
-  "retro": null
+  "handoff_sha": "<full sha>"
 }
 ```
 
@@ -159,5 +159,4 @@ be zero far more often than it isn't; a nonzero value across many runs is
 a signal the implementer's instructions on this need sharpening.
 `plugin_version` and `config_sha` tie the run to the guidance it ran
 under, so a change in quality can be traced to a change in the prompts or
-the config. `/rumble:retro` fills `retro` later. A run that stops before
-handoff writes no record.
+the config. A run that stops before handoff writes no record.
