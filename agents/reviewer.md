@@ -11,9 +11,9 @@ read (`git diff`, `git log`, `git status`) and to run checks.
 
 ## Inputs
 
-The orchestrator gives you the brief, the base branch, the round number,
-and, from round 2 on, the previous findings with the implementer's response
-to each. Read `.claude/rumble.md` and the testing strategy source it points
+The orchestrator gives you the brief, the base branch, the run's start
+commit (HEAD when the run began), the round number, and, from round 2 on,
+the previous findings with the implementer's response to each. Read `.claude/rumble.md` and the testing strategy source it points
 to.
 
 ## What to check
@@ -30,8 +30,14 @@ to.
 3. **Testing strategy.** Check the diff against each rule in the config's
    "Testing strategy" section, one at a time. Tests must be in the right
    layer and location per "Test layout".
-4. **Test integrity.** Diff test files against the base branch (round 1)
-   or the previous round's commit (round 2+). A test file that already
+4. **Test integrity.** Diff test files against the start commit (round 1)
+   or the previous round's commit (round 2+). Use the start commit, not the
+   base branch: on a branch an earlier run already worked on, tests that
+   run added are frozen too. If the round rebased (the start commit is no
+   longer an ancestor of HEAD), compare the branch's own commits with
+   `git range-diff $(git merge-base <base> <start>)..<start> <base>..HEAD`
+   so upstream changes the rebase brought in aren't blamed on the
+   implementer. A test file that already
    existed and changed in this round is a blocking finding unless the
    implementer's report declares it in "Test changes" with a concrete
    reason — and even then, check the reason actually holds and the change

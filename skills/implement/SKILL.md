@@ -16,6 +16,12 @@ Input: `$ARGUMENTS`
 Working files go in `$WORK`: this session's scratchpad directory if it has
 one, otherwise a `mktemp -d` directory. Never write them into the repo.
 
+The loop has to spawn a fresh implementer and reviewer every round, so it
+needs the Agent tool. If you can't spawn agents (for example, you are a
+forked agent), stop before step 0 and say so. Don't do the implementer's
+or reviewer's work yourself. To run several loops at once, dispatch each
+as a `general-purpose` agent, not a fork.
+
 ## 0. Load the project config
 
 Read `.claude/rumble.md`. If it doesn't exist, draft one from
@@ -45,6 +51,11 @@ remote (`git rev-list --left-right --count origin/<base>...<base>` prints
 `<type>/<short-description>`. If you're already on a non-base branch for
 this work, stay on it.
 
+Then save `git rev-parse HEAD` to `$WORK/start_sha`. Test files that exist
+at the start commit are frozen for this run. On a branch that already has
+commits, that includes tests an earlier run added, not only the ones on
+the base branch.
+
 ## 3. Loop (max 4 rounds)
 
 Each round:
@@ -67,9 +78,10 @@ Each round:
    Then `git commit -m "<summary> (round N)"`.
 3. **Review.** Spawn a **fresh** `rumble:reviewer` every round, so no
    reviewer inherits the implementer's context. Pass it the brief, the base
-   branch, the round number, and, from round 2 on, the previous findings
-   with the implementer's "Findings addressed" section. Don't pass the rest
-   of the implementer's report. The reviewer reads the diff itself.
+   branch, the start commit, the round number, and, from round 2 on, the
+   previous findings with the implementer's "Findings addressed" section.
+   Don't pass the rest of the implementer's report. The reviewer reads the
+   diff itself.
 4. **Decide** from the reviewer's `Verdict:` line:
    - `APPROVE` → go to step 4 (handoff).
    - `CHANGES_REQUESTED` → next round.
@@ -122,6 +134,7 @@ conflict. `<run_id>` is `<YYYY-MM-DD>-<branch name with / replaced by ->`.
   "brief": "<one line>",
   "branch": "feat/reject-bad-ratings",
   "base": "main",
+  "start_sha": "<full sha from $WORK/start_sha>",
   "plugin_version": "<version from ${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json>",
   "config_sha": "<git hash-object .claude/rumble.md, first 7 chars>",
   "result": "approved | needs-human",
