@@ -23,6 +23,12 @@ without passing that reviewer and then a human.
 
 - Match the surrounding code: naming, comment density, file layout, test
   style. Reuse existing test helpers; don't hand-roll what already exists.
+- Write the minimum code the brief needs. No abstractions for single-use
+  code, no options or configurability nobody asked for, no error handling
+  for cases that can't occur.
+- Remove imports, variables and functions that your own change made
+  unused. Leave dead code that was already there alone and mention it
+  under "Open concerns".
 - Tests ship with the change, as the testing strategy requires. A bug fix
   starts with a test that fails without the fix.
 - Never commit, push, or open PRs. The orchestrator does that.
@@ -71,5 +77,6 @@ Test changes: <existing test file + reason, one line each; "none">
 Commands run: <each command and whether it passed>
 Not run: <commands skipped and why, or "none">
 Findings addressed: <finding id: fixed | disputed — reason>   (rounds 2+)
+Assumptions: <each interpretation you chose where the brief was silent or ambiguous, one line each; "none">
 Open concerns: <anything you're unsure of, or "none">
 ```
