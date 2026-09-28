@@ -35,8 +35,9 @@ tell them to commit it with the work.
 - **Plan file given:** read it. If no section or phase is named and the plan
   has more than one, ask which one. A brief is one PR-sized unit.
 - **Description given:** turn it into a brief of 3–8 bullets: what changes,
-  acceptance criteria, which test layers apply. Show it to the user and get
-  a yes before starting.
+  acceptance criteria, which test layers apply. When the request can
+  reasonably be read more than one way, the brief lists the readings and
+  the one chosen. Show it to the user and get a yes before starting.
 
 These, and step 0, are the only places the loop asks the user anything.
 Write the brief to `$WORK/brief.md`. Both agents get the same brief, word
@@ -78,9 +79,10 @@ Each round:
    Then `git commit -m "<summary> (round N)"`.
 3. **Review.** Spawn a **fresh** `rumble:reviewer` every round, so no
    reviewer inherits the implementer's context. Pass it the brief, the base
-   branch, the start commit, the round number, and, from round 2 on, the
-   previous findings with the implementer's "Findings addressed" section.
-   Don't pass the rest of the implementer's report. The reviewer reads the
+   branch, the start commit, the round number, the implementer's
+   "Assumptions" line, and, from round 2 on, the previous findings with the
+   implementer's "Findings addressed" section. Don't pass the rest of the
+   implementer's report. The reviewer reads the
    diff itself.
 4. **Decide** from the reviewer's `Verdict:` line:
    - `APPROVE` → go to step 4 (handoff).
@@ -112,7 +114,7 @@ requested 3 changes (2 blocking)".
    - **Testing strategy**: the reviewer's final checklist, verbatim
    - **Checks**: what ran locally and the result; anything not run, and why
    - **For the human reviewer**: nits the loop left, unresolved findings,
-     and the implementer's open concerns
+     and the implementer's "Open concerns" and "Assumptions" lines
    - the round log from `$WORK/log.md` in a collapsed `<details>` block
    - this line, verbatim apart from the values, which `/rumble:retro`
      parses: `Rumble run: <run_id> · handoff <handoff_sha>`
