@@ -5,10 +5,14 @@ fresh agent reviews against the project's testing strategy, they go back
 and forth until the reviewer approves, then a PR goes to a human.
 
 ```
-brief ─▶ implementer ─▶ commit ─▶ reviewer (fresh each round)
-              ▲                        │
-              └── CHANGES_REQUESTED ───┤
-                                       ▼ APPROVE
+brief ─┬─ split ─▶ test writer ─▶ commit tests
+       │                ▲              │ test paths
+       │                │              ▼
+       └─ inline ───────┼───────▶ implementer ─▶ commit ─▶ reviewer (fresh each round)
+                        │              ▲                       │
+                        │              └── code findings ──────┤ CHANGES_REQUESTED
+                        └───────────────── test findings ──────┤ (split mode routes each)
+                                                               ▼ APPROVE
                           full gate ─▶ PR ─▶ human ─▶ merge
                                                         │
                               retro_evidence.py (in CI) ◀┘
@@ -31,6 +35,15 @@ brief ─▶ implementer ─▶ commit ─▶ reviewer (fresh each round)
   evidence; an existing test can't be edited without a declared reason. The
   reviewer treats an undeclared test change or a test with no red evidence
   as blocking.
+- **Tests come from someone who hasn't seen the code.** When a brief
+  adds or changes behavior, it says `Tests: split` and a separate test
+  writer writes the tests first, from the brief alone. The orchestrator
+  commits them, and they're frozen for the implementer: it can add its
+  own tests for internals, but it disputes a test-writer test rather than
+  editing it. The reviewer rules on the dispute, routes test findings to
+  the test writer and code findings to the implementer, and checks every
+  acceptance criterion has a test. Prompt-, doc- and config-only briefs
+  say `Tests: inline` and run with no test writer.
 - **The loop never merges.**
 
 ## Install
@@ -63,8 +76,8 @@ To start it explicitly:
 ## Learning from misses
 
 Each run commits a record to `.claude/rumble/runs/<run_id>.json`: rounds,
-findings, the verdict, and the plugin version and config hash it ran
-under. The PR body carries a `Rumble run: <id> · handoff <sha>` line.
+findings, the verdict, the test mode and test disputes, and the plugin
+version and config hash it ran under. The PR body carries a `Rumble run: <id> · handoff <sha>` line.
 
 After the PR merges, the retro reads what the human changed after
 handoff and what they commented, sorts each correction (Wrong / Gap /
@@ -125,6 +138,7 @@ approve.
 |---|---|
 | `.claude-plugin/plugin.json` | Plugin manifest |
 | `.claude-plugin/marketplace.json` | Single-plugin local marketplace, so it installs from this repo |
+| `agents/test-writer.md` | Split mode: writes the tests from the brief before the code exists, reports each one red |
 | `agents/implementer.md` | Writes code and tests, runs the gate, reports |
 | `agents/reviewer.md` | Read-only review; returns a verdict and findings |
 | `skills/implement/SKILL.md` | The orchestrator |

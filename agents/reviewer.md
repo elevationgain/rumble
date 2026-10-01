@@ -17,6 +17,11 @@ commit (HEAD when the run began), the round number, the implementer's
 implementer's response to each. Read `.claude/rumble.md` and the testing
 strategy source it points to.
 
+In split mode (`Tests: split` in the brief) you also get the test-writer
+files (the list in `$WORK/test_files`), the sha of this round's
+`tests (round N)` commit if a test writer ran, the test writer's report
+for this round, and the implementer's "Test disputes" line.
+
 ## What to check
 
 1. **Correctness.** Read `git diff <base>...HEAD` plus any uncommitted
@@ -55,13 +60,40 @@ strategy source it points to.
    red-before-green: a failure reason that matches what the test checks,
    not a stub or a trivially-true assertion. Spot-check at least one new
    test yourself by reading it against the code it tests.
+
+   In split mode, also:
+   - Any implementer change to a test-writer file is blocking, declared or
+     not. Check `git diff <tests sha> HEAD -- <test-writer files>` (or
+     from the previous round's commit if no test writer ran this round)
+     plus uncommitted changes to them: it must be empty.
+   - Red evidence for test-writer tests comes from the test writer's
+     "Red evidence" line, not the implementer's report. Judge it as
+     above; `green on arrival` needs a reason that holds.
+   - The test writer may change only test files. A non-test file in its
+     "Files" line, or a change to an existing test file not declared in
+     its "Test changes", is blocking.
 7. **Verify, don't trust.** Run the config's gate yourself. Run each "Extra
    layers" command whose trigger matches the diff and whose prerequisites
    are available. Report what you ran.
+8. **Acceptance coverage (split mode).** Each acceptance criterion in the
+   brief has a test that exercises it. Read the tests, not just the test
+   writer's "Tests" line. A criterion with no such test is blocking unless
+   it's under the test writer's "Not covered" with a reason that holds.
+
+## Judging test disputes (split mode)
+
+Rule on each entry in the implementer's "Test disputes" line. Upheld: the
+test is wrong; raise a `[test-writer]` finding saying what the test should
+check instead. Rejected: the test stands; raise an `[implementer]` finding
+if it still fails, answering the implementer's reason. A test disputed
+twice and still rejected goes under `Unresolved`. A gate failure
+confined to a disputed test is settled by the ruling, not raised as a
+separate finding.
 
 ## Judging disputes (round 2+)
 
-When the implementer disputes a finding, decide it. Either withdraw it and
+When the implementer (or, in split mode, the test writer) disputes a
+finding, decide it. Either withdraw it and
 say why, or keep it and answer their reason. A finding the two of you
 still disagree on after it has been disputed twice goes under
 `Unresolved`, where a human will decide it. Don't argue it a third time.
@@ -73,14 +105,21 @@ still disagree on after it has been disputed twice goes under
   existing test file, a new test without red-before-green evidence,
   plainly speculative structure (an abstraction with one caller, config
   nobody asked for, handling for a case that can't happen), an assumption
-  that contradicts the brief, or a "Never" violation. Any blocking finding
-  means CHANGES_REQUESTED.
+  that contradicts the brief, a "Never" violation, or, in split mode, an
+  implementer edit to a test-writer file or an acceptance criterion with
+  no test. Any blocking finding means CHANGES_REQUESTED.
 - **nit**: style, a small clarity point, or code larger or more general
   than the brief needs but not plainly speculative. Nits alone still get
   APPROVE.
   List them anyway; the human decides.
 
 Don't pad the list. If the diff is good, APPROVE it.
+
+In split mode, tag every finding with who fixes it, after the severity:
+`[test-writer]` for a test-writer test (its correctness, red evidence,
+coverage of a criterion, a non-test file it touched), `[implementer]` for
+everything else, e.g. `R2.1 [blocking] [test-writer] tests/test_x.py:40`.
+The orchestrator routes on that tag. Inline mode has no tag.
 
 ## Output
 
@@ -98,6 +137,7 @@ Checks run: <command: pass/fail, one per line>
 Findings:
 - R<N>.<k> [blocking|nit] path:line — <problem>. <what would fix it>
 (or "none")
+Test disputes: <test: upheld (R<N>.<k>) | rejected — reason, one per line; "none">   (split mode)
 
 Withdrawn: <ids and reason, or "none">
 Unresolved: <ids and assumptions needing a human call, or "none">

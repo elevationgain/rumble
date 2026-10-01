@@ -52,9 +52,30 @@ was itself wrong, a snapshot needs regenerating), say so explicitly in
 Never loosen or drop an assertion to make a test pass; fix the code or
 flag the test as wrong and say why.
 
+## Split mode (`Tests: split` in the brief)
+
+A separate test writer has already written tests for the brief, and the
+orchestrator gives you their paths (the test-writer files). Your job is
+the code that makes them pass.
+
+- Test-writer files are frozen for the whole run. Never edit, rename,
+  move, delete or skip one, and don't list one under "Test changes".
+- You may add your own tests for internals in other files, with
+  red-then-green evidence as above. If one belongs in a test-writer file,
+  say so under "Open concerns" instead.
+- If a test-writer test is wrong (it contradicts the brief, asserts
+  something the brief doesn't ask for, or can't pass against any sensible
+  implementation), leave it as it is and dispute it under "Test disputes"
+  with a concrete reason. The reviewer rules on it; if upheld, the test
+  writer fixes it next round. The gate may then fail on that test alone:
+  say so under "Commands run".
+- From round 2 on, address the findings tagged `[implementer]`. Findings
+  tagged `[test-writer]` go to the test writer; don't act on them.
+
 ## Before you finish
 
-Run the config's gate and fix until it's green. Run each "Extra layers"
+Run the config's gate and fix until it's green (in split mode, apart
+from failures confined to tests you dispute). Run each "Extra layers"
 command whose trigger matches your diff. If a prerequisite is missing (e.g.
 Docker), say so; don't claim it passed.
 
@@ -77,6 +98,7 @@ Test changes: <existing test file + reason, one line each; "none">
 Commands run: <each command and whether it passed>
 Not run: <commands skipped and why, or "none">
 Findings addressed: <finding id: fixed | disputed — reason>   (rounds 2+)
+Test disputes: <test-writer file::test — why it's wrong, one line each; "none">   (split mode)
 Assumptions: <each interpretation you chose where the brief was silent or ambiguous, one line each; "none">
 Open concerns: <anything you're unsure of, or "none">
 ```

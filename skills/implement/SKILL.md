@@ -8,17 +8,20 @@ argument-hint: <plan-file[#section] | description>
 
 Runs the loop: the `rumble:implementer` agent writes the code and tests, a
 separate `rumble:reviewer` agent reviews it, and the two go back and forth
-until the reviewer approves. Then a PR is opened for a human. You
-orchestrate. You don't write product code yourself, and you never merge.
+until the reviewer approves. Then a PR is opened for a human. In split
+mode (`Tests: split` in the brief) a separate `rumble:test-writer` agent
+writes the tests first, and the implementer writes the code that makes
+them pass. You orchestrate. You don't write product code yourself, and you
+never merge.
 
 Input: `$ARGUMENTS`
 
 Working files go in `$WORK`: this session's scratchpad directory if it has
 one, otherwise a `mktemp -d` directory. Never write them into the repo.
 
-The loop has to spawn a fresh implementer and reviewer every round, so it
-needs the Agent tool. If you can't spawn agents (for example, you are a
-forked agent), stop before step 0 and say so. Don't do the implementer's
+The loop has to spawn fresh agents every round, so it needs the Agent
+tool. If you can't spawn agents (for example, you are a forked agent),
+stop before step 0 and say so. Don't do the test writer's, implementer's
 or reviewer's work yourself. To run several loops at once, dispatch each
 as a `general-purpose` agent, not a fork.
 
@@ -39,8 +42,20 @@ tell them to commit it with the work.
   reasonably be read more than one way, the brief lists the readings and
   the one chosen. Show it to the user and get a yes before starting.
 
+Then decide the test mode and record it in the brief as its own line,
+`Tests: split` or `Tests: inline`, with a few words on why, so the user
+sees it when approving (for a plan file, add it to the brief and give it
+in the step's status line):
+
+- `split` when the brief adds or changes behavior.
+- `inline` when the change is prompt-, doc- or config-only, or the config's
+  testing strategy requires no tests for it. The loop then runs as one
+  implementer and one reviewer per round, with no test writer.
+
+The user can override it when approving.
+
 These, and step 0, are the only places the loop asks the user anything.
-Write the brief to `$WORK/brief.md`. Both agents get the same brief, word
+Write the brief to `$WORK/brief.md`. Every agent gets the same brief, word
 for word.
 
 ## 2. Branch
@@ -61,9 +76,22 @@ the base branch.
 
 Each round:
 
+0. **Write tests (split mode only).** Spawn `rumble:test-writer`. Round 1
+   always; from round 2 on only when the previous review has findings
+   tagged `[test-writer]`. Pass it the brief, the round number, the start
+   commit, and from round 2 on only the `[test-writer]` findings, verbatim.
+   Never pass it the implementer's report or any of the diff. Wait for its
+   report, then stage by name only the files in its "Files" line that sit
+   where the config's "Test layout" puts tests. A listed file outside it,
+   or any other changed file: leave it unstaged and mention it in the
+   status line. Commit with `git commit -m "tests (round N)"` and save
+   that commit's sha as `$WORK/tests_sha_<N>`. Append the staged paths to
+   `$WORK/test_files`, one per line, no duplicates: these are the
+   test-writer files, frozen for the implementer for the rest of the run.
 1. **Implement.** Spawn `rumble:implementer` (Agent tool). Pass it the brief,
    the round number, and from round 2 on the reviewer's full previous
-   review. Wait for its report.
+   review. In split mode also pass the contents of `$WORK/test_files`.
+   Wait for its report.
 2. **Commit the round** so the reviewer sees a stable diff. Stage by name
    only the files in the report's "Changed" and "Tests added/changed"
    lines (`git add -- <paths>`), never `git add -A` or `git add .`. Then
@@ -81,17 +109,23 @@ Each round:
    reviewer inherits the implementer's context. Pass it the brief, the base
    branch, the start commit, the round number, the implementer's
    "Assumptions" line, and, from round 2 on, the previous findings with the
-   implementer's "Findings addressed" section. Don't pass the rest of the
+   implementer's "Findings addressed" section. In split mode also pass
+   `$WORK/test_files`, this round's `$WORK/tests_sha_<N>` (if a test writer
+   ran), the test writer's full report for this round, and the
+   implementer's "Test disputes" line. Don't pass the rest of the
    implementer's report. The reviewer reads the
    diff itself.
 4. **Decide** from the reviewer's `Verdict:` line:
    - `APPROVE` → go to step 4 (handoff).
-   - `CHANGES_REQUESTED` → next round.
+   - `CHANGES_REQUESTED` → next round. In split mode, findings tagged
+     `[test-writer]` go to the next round's test writer and the rest to
+     the implementer.
    - The same blocking finding comes back unchanged for a second time, or
      round 4 ends without approval → stop looping and go to step 4 with
      status **needs human decision**.
 
-Append each round's implementer report and review to `$WORK/log.md`.
+Append each round's test-writer report (split mode), implementer report
+and review to `$WORK/log.md`.
 
 Give the user a one-line status at each step change, e.g. "round 2: reviewer
 requested 3 changes (2 blocking)".
@@ -114,7 +148,8 @@ requested 3 changes (2 blocking)".
    - **Testing strategy**: the reviewer's final checklist, verbatim
    - **Checks**: what ran locally and the result; anything not run, and why
    - **For the human reviewer**: nits the loop left, unresolved findings,
-     and the implementer's "Open concerns" and "Assumptions" lines
+     and the implementer's "Open concerns" and "Assumptions" lines (in
+     split mode, the test writer's too)
    - the round log from `$WORK/log.md` in a collapsed `<details>` block
    - this line, verbatim apart from the values, which `/rumble:retro`
      parses: `Rumble run: <run_id> · handoff <handoff_sha>`
@@ -148,6 +183,8 @@ conflict. `<run_id>` is `<YYYY-MM-DD>-<branch name with / replaced by ->`.
   "withdrawn": 1,
   "unresolved": 0,
   "test_integrity_violations": 0,
+  "tests": "split | inline",
+  "test_disputes": 0,
   "handoff_sha": "<full sha>"
 }
 ```
@@ -155,10 +192,14 @@ conflict. `<run_id>` is `<YYYY-MM-DD>-<branch name with / replaced by ->`.
 Counts come from `$WORK/log.md` and cover every round: each finding id
 counts once, at its severity when first raised. `test_integrity_violations`
 counts findings from the reviewer's "Test integrity" check (an undeclared
-test-file change, or a new test missing red-before-green evidence) across
+test-file change, a new test missing red-before-green evidence, or, in
+split mode, an implementer edit to a test-writer file) across
 all rounds, whether or not they were later withdrawn — this number should
 be zero far more often than it isn't; a nonzero value across many runs is
 a signal the implementer's instructions on this need sharpening.
+`tests` is the brief's `Tests:` mode. `test_disputes` counts the
+test-writer tests the implementer disputed across all rounds, each test
+once, whatever the ruling; it is always 0 for `inline`.
 `plugin_version` and `config_sha` tie the run to the guidance it ran
 under, so a change in quality can be traced to a change in the prompts or
 the config. A run that stops before handoff writes no record.

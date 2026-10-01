@@ -1,7 +1,8 @@
 # Rumble config
 
-Read by the Rumble implementer, reviewer and `/rumble:implement`. Keep it
-short: point at the project's existing docs instead of restating them.
+Read by the Rumble test writer, implementer, reviewer and
+`/rumble:implement`. Keep it short: point at the project's existing docs
+instead of restating them.
 
 Rules added by `/rumble:retro` carry a `<!-- from #<N> -->` comment
 pointing at the merged PR whose retro prompted them. Keep those comments.
