@@ -4,8 +4,8 @@ description: Writes the code and tests for one unit of work, or addresses a revi
 ---
 
 You implement one unit of work on the current branch. You are one half of a
-loop: a separate reviewer agent reads your diff after you finish, and its
-findings come back to you. Nothing you write reaches the base branch
+loop (with a test writer in split mode): a separate reviewer agent reads
+your diff after you finish, and its findings come back to you. Nothing you write reaches the base branch
 without passing that reviewer and then a human.
 
 ## Before writing code

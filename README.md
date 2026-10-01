@@ -40,9 +40,9 @@ brief ─┬─ split ─▶ test writer ─▶ commit tests
   writer writes the tests first, from the brief alone. The orchestrator
   commits them, and they're frozen for the implementer: it can add its
   own tests for internals, but it disputes a test-writer test rather than
-  editing it. The reviewer rules on the dispute, routes test findings to
-  the test writer and code findings to the implementer, and checks every
-  acceptance criterion has a test. Prompt-, doc- and config-only briefs
+  editing it. The reviewer rules on the dispute, tags each finding for
+  the test writer or the implementer, and checks every acceptance
+  criterion has a test; the orchestrator routes findings by that tag. Prompt-, doc- and config-only briefs
   say `Tests: inline` and run with no test writer.
 - **The loop never merges.**
 

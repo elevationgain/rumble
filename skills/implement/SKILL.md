@@ -80,14 +80,23 @@ Each round:
    always; from round 2 on only when the previous review has findings
    tagged `[test-writer]`. Pass it the brief, the round number, the start
    commit, and from round 2 on only the `[test-writer]` findings, verbatim.
-   Never pass it the implementer's report or any of the diff. Wait for its
-   report, then stage by name only the files in its "Files" line that sit
-   where the config's "Test layout" puts tests. A listed file outside it,
-   or any other changed file: leave it unstaged and mention it in the
-   status line. Commit with `git commit -m "tests (round N)"` and save
-   that commit's sha as `$WORK/tests_sha_<N>`. Append the staged paths to
-   `$WORK/test_files`, one per line, no duplicates: these are the
-   test-writer files, frozen for the implementer for the rest of the run.
+   Never pass it the implementer's report or any of the diff. Save
+   `git status --porcelain` to `$WORK/pre_tests_status` before spawning
+   it. Wait for its report, then stage by name only the files in its
+   "Files" line that sit where the config's "Test layout" puts tests.
+   Any other file it changed (one in `git status --porcelain` now but not
+   in `$WORK/pre_tests_status`, listed or not) must not reach the
+   implementer: revert it (`git restore -- <path>` if tracked, otherwise
+   move it into `$WORK/strays/`), and name it in the status line and to
+   the reviewer in step 3.
+   If anything is staged, commit with `git commit -m "tests (round N)"`
+   and save that commit's sha as `$WORK/tests_sha_<N>`. If nothing is
+   (it disputed every finding, or changed only files outside the layout),
+   make no commit and write no `tests_sha_<N>`; the round goes on, and
+   the reviewer diffs from the start commit (round 1) or the previous
+   round's commit. Append the staged paths to `$WORK/test_files`, one per
+   line, no duplicates: these are the test-writer files, frozen for the
+   implementer for the rest of the run.
 1. **Implement.** Spawn `rumble:implementer` (Agent tool). Pass it the brief,
    the round number, and from round 2 on the reviewer's full previous
    review. In split mode also pass the contents of `$WORK/test_files`.
@@ -110,9 +119,10 @@ Each round:
    branch, the start commit, the round number, the implementer's
    "Assumptions" line, and, from round 2 on, the previous findings with the
    implementer's "Findings addressed" section. In split mode also pass
-   `$WORK/test_files`, this round's `$WORK/tests_sha_<N>` (if a test writer
-   ran), the test writer's full report for this round, and the
-   implementer's "Test disputes" line. Don't pass the rest of the
+   the contents of `$WORK/test_files`, this round's `$WORK/tests_sha_<N>`
+   (if one was written), the test writer's full report (if one ran this
+   round, committed or not), any files reverted from it in step 0, and
+   the implementer's "Test disputes" line. Don't pass the rest of the
    implementer's report. The reviewer reads the
    diff itself.
 4. **Decide** from the reviewer's `Verdict:` line:

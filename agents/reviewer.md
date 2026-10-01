@@ -18,9 +18,12 @@ implementer's response to each. Read `.claude/rumble.md` and the testing
 strategy source it points to.
 
 In split mode (`Tests: split` in the brief) you also get the test-writer
-files (the list in `$WORK/test_files`), the sha of this round's
-`tests (round N)` commit if a test writer ran, the test writer's report
-for this round, and the implementer's "Test disputes" line.
+files (the contents of `$WORK/test_files`), the sha of this round's
+`tests (round N)` commit if there is one (a test writer that changed no
+test file leaves none), the test writer's report if one ran this round,
+any files the orchestrator reverted from the test writer's turn (changes
+it made outside its listed test files), and the implementer's "Test
+disputes" line.
 
 ## What to check
 
@@ -61,24 +64,33 @@ for this round, and the implementer's "Test disputes" line.
    not a stub or a trivially-true assertion. Spot-check at least one new
    test yourself by reading it against the code it tests.
 
-   In split mode, also:
+   In split mode a round has two authors, so judge each against its own
+   report. The rule above covers only the implementer's changes: diff
+   from this round's `tests (round N)` commit (or, if there is none, from
+   the commit named above) to HEAD, plus uncommitted changes. Then also:
    - Any implementer change to a test-writer file is blocking, declared or
-     not. Check `git diff <tests sha> HEAD -- <test-writer files>` (or
-     from the previous round's commit if no test writer ran this round)
-     plus uncommitted changes to them: it must be empty.
+     not. That diff, restricted to `-- <test-writer files>`, must be
+     empty.
+   - The `tests (round N)` commit is the test writer's (`git show <tests
+     sha>`). Judge it only against the test writer's report, never the
+     implementer's "Test changes". It may change only test files: a
+     non-test file in it, in the test writer's "Files" line or among
+     the reverted files is blocking. A change in it to an existing test
+     file is blocking unless the test writer's "Test changes" declares it
+     with a reason that holds and it doesn't weaken an assertion to fit
+     the code.
    - Red evidence for test-writer tests comes from the test writer's
      "Red evidence" line, not the implementer's report. Judge it as
-     above; `green on arrival` needs a reason that holds.
-   - The test writer may change only test files. A non-test file in its
-     "Files" line, or a change to an existing test file not declared in
-     its "Test changes", is blocking.
+     above; `green on arrival` needs a reason that holds. With no test
+     writer this round there is nothing new to judge here.
 7. **Verify, don't trust.** Run the config's gate yourself. Run each "Extra
    layers" command whose trigger matches the diff and whose prerequisites
    are available. Report what you ran.
 8. **Acceptance coverage (split mode).** Each acceptance criterion in the
    brief has a test that exercises it. Read the tests, not just the test
    writer's "Tests" line. A criterion with no such test is blocking unless
-   it's under the test writer's "Not covered" with a reason that holds.
+   it's under "Not covered" in one of this run's test-writer reports with
+   a reason that holds.
 
 ## Judging test disputes (split mode)
 
@@ -135,8 +147,8 @@ Test integrity: clean | <violation, one line each>
 Checks run: <command: pass/fail, one per line>
 
 Findings:
-- R<N>.<k> [blocking|nit] path:line — <problem>. <what would fix it>
-(or "none")
+- R<N>.<k> [blocking|nit] [test-writer|implementer] path:line — <problem>. <what would fix it>
+(or "none"; the [test-writer|implementer] tag is split mode only)
 Test disputes: <test: upheld (R<N>.<k>) | rejected — reason, one per line; "none">   (split mode)
 
 Withdrawn: <ids and reason, or "none">

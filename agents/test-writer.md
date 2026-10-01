@@ -79,7 +79,7 @@ End with exactly this shape:
 
 ```
 ## Test-writer report — round N
-Files: <test files created or changed, one per line>
+Files: <test files created or changed, one per line; "none">
 Tests: <file::test — acceptance criterion or finding id it covers, one line each>
 Red evidence: <file::test — red (why it failed) | green on arrival (why), one line each>
 Not covered: <acceptance criterion + why no test can exercise it, one line each; "none">
