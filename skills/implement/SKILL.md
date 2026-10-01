@@ -76,27 +76,37 @@ the base branch.
 
 Each round:
 
-0. **Write tests (split mode only).** Spawn `rumble:test-writer`. Round 1
-   always; from round 2 on only when the previous review has findings
-   tagged `[test-writer]`. Pass it the brief, the round number, the start
-   commit, and from round 2 on only the `[test-writer]` findings, verbatim.
-   Never pass it the implementer's report or any of the diff. Save
-   `git status --porcelain` to `$WORK/pre_tests_status` before spawning
-   it. Wait for its report, then stage by name only the files in its
-   "Files" line that sit where the config's "Test layout" puts tests.
-   Any other file it changed (one in `git status --porcelain` now but not
-   in `$WORK/pre_tests_status`, listed or not) must not reach the
-   implementer: revert it (`git restore -- <path>` if tracked, otherwise
-   move it into `$WORK/strays/`), and name it in the status line and to
-   the reviewer in step 3.
+0. **Write tests (split mode only).** First save `git rev-parse HEAD` to
+   `$WORK/round_base_<N>`: the commit this round starts from. Then spawn
+   `rumble:test-writer`: round 1 always; from round 2 on only when the
+   previous review has findings tagged `[test-writer]` (otherwise go to
+   loop step 1). Pass it the brief, the round number, the start commit,
+   and from round 2 on only the `[test-writer]` findings, verbatim.
+   Never pass it the implementer's report or any of the diff. Before
+   spawning it, save `git status --porcelain --untracked-files=all` to
+   `$WORK/pre_tests_status`, and copy each file it lists that exists
+   into `$WORK/pre_tests/` at the same relative path. Wait for its
+   report, then stage by name only the files in its "Files" line that
+   sit where the config's "Test layout" puts tests and are not in
+   `$WORK/pre_tests_status`. Any other file it changed must not reach
+   the implementer. That is a file in `git status --porcelain
+   --untracked-files=all` now but not in `$WORK/pre_tests_status`, or a
+   file in `$WORK/pre_tests_status` that its "Files" line names, that no
+   longer matches its copy in `$WORK/pre_tests/` (`cmp`), or that exists
+   now without one, listed or not. Revert it: a pre-dirty file by copying
+   its `$WORK/pre_tests/` copy back (with no copy, move it into
+   `$WORK/strays/`), any other tracked file with `git restore -- <path>`, an
+   untracked one by moving it into `$WORK/strays/`. Name each one in the
+   status line and to the reviewer in loop step 3.
    If anything is staged, commit with `git commit -m "tests (round N)"`
    and save that commit's sha as `$WORK/tests_sha_<N>`. If nothing is
    (it disputed every finding, or changed only files outside the layout),
    make no commit and write no `tests_sha_<N>`; the round goes on, and
-   the reviewer diffs from the start commit (round 1) or the previous
-   round's commit. Append the staged paths to `$WORK/test_files`, one per
-   line, no duplicates: these are the test-writer files, frozen for the
-   implementer for the rest of the run.
+   the reviewer diffs from `$WORK/round_base_<N>`. Append the staged
+   paths to `$WORK/test_files`, one per line, no duplicates: these are
+   the test-writer files, frozen for the implementer for the rest of the
+   run. Wherever a step below passes the contents of `$WORK/test_files`
+   and the file is empty or absent, pass `none`.
 1. **Implement.** Spawn `rumble:implementer` (Agent tool). Pass it the brief,
    the round number, and from round 2 on the reviewer's full previous
    review. In split mode also pass the contents of `$WORK/test_files`.
@@ -119,10 +129,14 @@ Each round:
    branch, the start commit, the round number, the implementer's
    "Assumptions" line, and, from round 2 on, the previous findings with the
    implementer's "Findings addressed" section. In split mode also pass
-   the contents of `$WORK/test_files`, this round's `$WORK/tests_sha_<N>`
-   (if one was written), the test writer's full report (if one ran this
-   round, committed or not), any files reverted from it in step 0, and
-   the implementer's "Test disputes" line. Don't pass the rest of the
+   the contents of `$WORK/test_files`, `$WORK/round_base_<N>`, this
+   round's `$WORK/tests_sha_<N>` (if one was written), the test writer's
+   full report (if one ran this round, committed or not), any files
+   reverted from it in loop step 0, and the implementer's "Test disputes"
+   line. From round 2 on also pass, from `$WORK/log.md`, the "Not
+   covered" line of every earlier test-writer report this run, and every
+   earlier round's implementer "Test disputes" line with that round's
+   review "Test disputes" line. Don't pass the rest of the
    implementer's report. The reviewer reads the
    diff itself.
 4. **Decide** from the reviewer's `Verdict:` line:
@@ -134,8 +148,8 @@ Each round:
      round 4 ends without approval → stop looping and go to step 4 with
      status **needs human decision**.
 
-Append each round's test-writer report (split mode), implementer report
-and review to `$WORK/log.md`.
+At the end of each round, append its test-writer report (split mode),
+implementer report and review to `$WORK/log.md`.
 
 Give the user a one-line status at each step change, e.g. "round 2: reviewer
 requested 3 changes (2 blocking)".

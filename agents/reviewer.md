@@ -18,11 +18,15 @@ implementer's response to each. Read `.claude/rumble.md` and the testing
 strategy source it points to.
 
 In split mode (`Tests: split` in the brief) you also get the test-writer
-files (the contents of `$WORK/test_files`), the sha of this round's
+files (the contents of `$WORK/test_files`, or `none`), the round's base
+commit (HEAD when this round began), the sha of this round's
 `tests (round N)` commit if there is one (a test writer that changed no
 test file leaves none), the test writer's report if one ran this round,
 any files the orchestrator reverted from the test writer's turn (changes
 it made outside its listed test files), and the implementer's "Test
+disputes" line. From round 2 on you also get the "Not covered" line of
+every earlier test-writer report this run, and each earlier round's
+implementer "Test disputes" line with that round's review "Test
 disputes" line.
 
 ## What to check
@@ -67,7 +71,7 @@ disputes" line.
    In split mode a round has two authors, so judge each against its own
    report. The rule above covers only the implementer's changes: diff
    from this round's `tests (round N)` commit (or, if there is none, from
-   the commit named above) to HEAD, plus uncommitted changes. Then also:
+   the round's base commit) to HEAD, plus uncommitted changes. Then also:
    - Any implementer change to a test-writer file is blocking, declared or
      not. That diff, restricted to `-- <test-writer files>`, must be
      empty.
@@ -89,8 +93,9 @@ disputes" line.
 8. **Acceptance coverage (split mode).** Each acceptance criterion in the
    brief has a test that exercises it. Read the tests, not just the test
    writer's "Tests" line. A criterion with no such test is blocking unless
-   it's under "Not covered" in one of this run's test-writer reports with
-   a reason that holds.
+   it's under "Not covered" in one of this run's test-writer reports (this
+   round's or an earlier one's "Not covered" line) with a reason that
+   holds.
 
 ## Judging test disputes (split mode)
 
@@ -98,7 +103,8 @@ Rule on each entry in the implementer's "Test disputes" line. Upheld: the
 test is wrong; raise a `[test-writer]` finding saying what the test should
 check instead. Rejected: the test stands; raise an `[implementer]` finding
 if it still fails, answering the implementer's reason. A test disputed
-twice and still rejected goes under `Unresolved`. A gate failure
+twice and still rejected (count this round's dispute and the earlier
+rounds' "Test disputes" lines) goes under `Unresolved`. A gate failure
 confined to a disputed test is settled by the ruling, not raised as a
 separate finding.
 
