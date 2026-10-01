@@ -1,0 +1,19 @@
+{
+  "run_id": "2026-10-01-feat-test-writer-split",
+  "date": "2026-10-01",
+  "brief": "Separate test writer for behavior changes (split | inline), 0.8.0",
+  "branch": "feat/test-writer-split",
+  "base": "main",
+  "start_sha": "23d4968dcd4dc5b09a8ef12ceae64fbe09fece98",
+  "plugin_version": "0.6.0",
+  "config_sha": "f8c5086",
+  "result": "approved",
+  "rounds": 3,
+  "round1_verdict": "CHANGES_REQUESTED",
+  "findings": { "blocking": 4, "nit": 7 },
+  "disputed": 0,
+  "withdrawn": 0,
+  "unresolved": 2,
+  "test_integrity_violations": 0,
+  "handoff_sha": "53563258f18347c1875daf126ba28e0dda9856a9"
+}
