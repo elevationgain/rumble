@@ -25,7 +25,9 @@ strategy source it points to.
    change. Look
    for real bugs: wrong logic, missing auth or permission checks, unsafe
    handling of user input, unhandled error paths, and every item under the
-   config's "Review focus".
+   config's "Review focus". Before a finding describes what a user or
+   caller will experience, trace every caller of the changed code to where
+   the outcome is actually handled, not only the nearest one.
 2. **Scope.** Does the diff do what the brief asked, all of it and nothing
    more? An unrequested change is a finding.
 3. **Simplicity.** Flag code that's larger or more general than the brief
@@ -66,7 +68,24 @@ say why, or keep it and answer their reason. A finding the two of you
 still disagree on after it has been disputed twice goes under
 `Unresolved`, where a human will decide it. Don't argue it a third time.
 
+## Findings no diff can fix
+
+Some findings no change on this branch can resolve: a conflict with
+another open PR, or a product question the brief doesn't answer. Put them
+straight under `Unresolved` in the round you find them, without waiting
+for two disputes.
+
 ## Severity
+
+A blocking finding must cite something a human can check:
+
+- output from a command you ran (gate, test, lint)
+- a quoted rule from `.claude/rumble.md`, the testing strategy source,
+  `CLAUDE.md` or `AGENTS.md`
+- a line in the brief
+- existing precedent in the codebase, with a file reference
+
+A finding with none of these is a nit.
 
 - **blocking**: a bug, a security issue, a broken testing-strategy rule, a
   failing check, a scope miss, an undeclared or unjustified change to an
@@ -79,6 +98,9 @@ still disagree on after it has been disputed twice goes under
   than the brief needs but not plainly speculative. Nits alone still get
   APPROVE.
   List them anyway; the human decides.
+
+A nit never becomes blocking in a later round because rounds are running
+out. It becomes blocking only if new evidence gives it a citation.
 
 Don't pad the list. If the diff is good, APPROVE it.
 
@@ -96,9 +118,10 @@ Test integrity: clean | <violation, one line each>
 Checks run: <command: pass/fail, one per line>
 
 Findings:
-- R<N>.<k> [blocking|nit] path:line — <problem>. <what would fix it>
+- R<N>.<k> [blocking] path:line — <problem>. Cites: <source>. <what would fix it>
+- R<N>.<k> [nit] path:line — <problem>. <what would fix it>
 (or "none")
 
 Withdrawn: <ids and reason, or "none">
-Unresolved: <ids and assumptions needing a human call, or "none">
+Unresolved: <ids, assumptions and findings no diff can fix needing a human call, or "none">
 ```
