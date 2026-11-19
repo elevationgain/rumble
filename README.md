@@ -60,10 +60,53 @@ To start it explicitly:
 /rumble:implement docs/roles-plan.md#phase-1
 ```
 
+## The Ledger
+
+Each repo keeps the outcomes it promises in `.claude/rumble/ledger.md`:
+plain statements of what the software does and must never do, each with
+the test that proves it and evidence from the run that verified it.
+
+```
+### O-012 · A removed member loses access within 30 s
+kind: never
+status: verified
+proof: tests/integration/gate.test.mjs › "O-012: removed member is locked out"
+evidence: .claude/rumble/evidence/O-012.txt (gate output) · verified at a1b2c3d, 2026-11-19
+origin: session 2026-11-19 ("deleting a members row should cut access")
+```
+
+- **Capture.** In a repo with `.claude/rumble.md`, a Stop hook reads what
+  you typed in the turn that just ended. Each sentence with "it should…",
+  "should never…", "never…", "make sure…" or "must…/must not…" becomes a
+  `proposed` entry, with your sentence and the date as its origin. It's
+  plain pattern matching, no model call, and each turn is read once. A
+  statement that matches an existing entry (ignoring case, punctuation
+  and whitespace) is merged into it instead of added.
+- **By hand.** `/rumble:outcome <statement>` adds one as `proposed`.
+- **Approval.** Type "approve O-012", or "approve O-3, O-7 and O-12", in
+  any prompt. A UserPromptSubmit hook moves those entries from `proposed`
+  to `approved` and leaves any other status alone. A question ("should I
+  approve O-3?") or a negation ("don't approve O-12") approves nothing.
+  Only text you typed
+  reaches that hook, so the model can't approve, and the agents never set
+  `approved`.
+- **Runs use it.** A brief lists the outcomes it adds, changes or relies
+  on. The implementer names the outcome ID in each test it writes for one
+  and points the entry's `proof:` at it. The reviewer checks the diff
+  against those outcomes, and blocks any change that moves an entry to
+  `approved` or marks one `verified` without proof and evidence. At
+  handoff the orchestrator saves the gate output for each outcome whose
+  test passed to `.claude/rumble/evidence/O-NNN.txt` and marks it
+  `verified` at the handoff sha; an outcome whose test fails goes to
+  `regressed`.
+- **Validation.** `python3 <plugin>/scripts/ledger.py validate` fails on
+  a malformed entry, a duplicate ID, or a `verified` entry without proof
+  and evidence. The template puts it in the gate.
+
 ## Learning from misses
 
 Each run commits a record to `.claude/rumble/runs/<run_id>.json`: rounds,
-findings, the verdict, and the plugin version and config hash it ran
+findings, the verdict, outcomes added, verified and regressed, and the plugin version and config hash it ran
 under. The PR body carries a `Rumble run: <id> · handoff <sha>` line.
 
 After the PR merges, the retro reads what the human changed after
@@ -128,10 +171,14 @@ approve.
 | `agents/implementer.md` | Writes code and tests, runs the gate, reports |
 | `agents/reviewer.md` | Read-only review; returns a verdict and findings |
 | `skills/implement/SKILL.md` | The orchestrator |
+| `skills/outcome/SKILL.md` | `/rumble:outcome`: add one Ledger outcome as `proposed` |
 | `skills/retro/SKILL.md` | Post-merge capture: grade misses, post them on the PR, propose config edits through a PR |
 | `scripts/retro_evidence.py` | Collects post-handoff commits and comments from people with write access; exit 10 means skip the retro |
+| `scripts/ledger.py` | Validates and updates the Ledger: `validate`, `add`, `approve`, `verify`, `regress` |
+| `scripts/ledger_capture.py` | Stop hook logic: proposes outcomes from what the developer said this turn |
+| `scripts/ledger_approve.py` | UserPromptSubmit hook logic: "approve O-NNN" in the developer's prompt |
 | `tests/` | `unittest` tests for `scripts/` |
-| `hooks/` | SessionStart hook that switches Rumble on where `.claude/rumble.md` exists |
+| `hooks/` | SessionStart hook that switches Rumble on where `.claude/rumble.md` exists; Stop and UserPromptSubmit hooks for Ledger capture and approval |
 | `templates/rumble.md` | Starting point for a project's config |
 | `templates/miss.md` | Format of one miss block in a rules PR body |
 | `templates/rumble-retro.yml` | GitHub workflow that runs the retro when a Rumble PR merges |

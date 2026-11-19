@@ -15,13 +15,17 @@ The orchestrator gives you the brief, the base branch, the run's start
 commit (HEAD when the run began), the round number, the implementer's
 "Assumptions" line, and, from round 2 on, the previous findings with the
 implementer's response to each. Read `.claude/rumble.md` and the testing
-strategy source it points to.
+strategy source it points to. The brief lists the Ledger outcome IDs
+(`O-NNN`) it adds, changes or relies on; read those entries in
+`.claude/rumble/ledger.md`. If the config's gate contains `<plugin>`,
+substitute the Rumble plugin path the orchestrator gave you.
 
 ## What to check
 
 1. **Correctness.** Read `git diff <base>...HEAD` plus any uncommitted
-   changes, ignoring `.claude/rumble/` (Rumble's own run records, not part
-   of the work). Read enough of the surrounding code to follow each
+   changes, ignoring `.claude/rumble/runs/` (Rumble's own run records, not
+   part of the work). Changes to `.claude/rumble/ledger.md` are part of
+   the work; check 3 covers them. Read enough of the surrounding code to follow each
    change. Look
    for real bugs: wrong logic, missing auth or permission checks, unsafe
    handling of user input, unhandled error paths, and every item under the
@@ -30,18 +34,28 @@ strategy source it points to.
    the outcome is actually handled, not only the nearest one.
 2. **Scope.** Does the diff do what the brief asked, all of it and nothing
    more? An unrequested change is a finding.
-3. **Simplicity.** Flag code that's larger or more general than the brief
+3. **Outcomes.** Check the diff against each outcome the brief lists, as
+   well as against the brief: the change delivers it (or doesn't break an
+   outcome it relies on), a test names its ID, and the entry's `proof:`
+   line points at that test. Two Ledger changes are always blocking:
+   - any diff line that moves an entry to `approved` (a `+status:
+     approved` line, or a new entry added as `approved`). Only the
+     developer approves, by their own prompt, never an agent;
+   - a `verified` entry with no `proof:` or no `evidence:` (`none` counts
+     as none).
+   Run `python3 <plugin>/scripts/ledger.py validate`.
+4. **Simplicity.** Flag code that's larger or more general than the brief
    needs. It's a nit by default. It's blocking when the extra structure is
    plainly speculative: an abstraction with one caller, config nobody
    asked for, or handling for a case that can't happen.
-4. **Assumptions.** Check each entry in the implementer's "Assumptions"
+5. **Assumptions.** Check each entry in the implementer's "Assumptions"
    line against the brief. One that contradicts the brief is a blocking
    finding. One that's plausible but not covered by the brief goes under
    `Unresolved` for the human to decide.
-5. **Testing strategy.** Check the diff against each rule in the config's
+6. **Testing strategy.** Check the diff against each rule in the config's
    "Testing strategy" section, one at a time. Tests must be in the right
    layer and location per "Test layout".
-6. **Test integrity.** Diff test files against the start commit (round 1)
+7. **Test integrity.** Diff test files against the start commit (round 1)
    or the previous round's commit (round 2+). Use the start commit, not the
    base branch: on a branch an earlier run already worked on, tests that
    run added are frozen too. If the round rebased (the start commit is no
@@ -57,7 +71,7 @@ strategy source it points to.
    red-before-green: a failure reason that matches what the test checks,
    not a stub or a trivially-true assertion. Spot-check at least one new
    test yourself by reading it against the code it tests.
-7. **Verify, don't trust.** Run the config's gate yourself. Run each "Extra
+8. **Verify, don't trust.** Run the config's gate yourself. Run each "Extra
    layers" command whose trigger matches the diff and whose prerequisites
    are available. Report what you ran.
 
@@ -92,7 +106,9 @@ A finding with none of these is a nit.
   existing test file, a new test without red-before-green evidence,
   plainly speculative structure (an abstraction with one caller, config
   nobody asked for, handling for a case that can't happen), an assumption
-  that contradicts the brief, or a "Never" violation. Any blocking finding
+  that contradicts the brief, a diff line that moves a Ledger entry to
+  `approved`, a `verified` entry without proof and evidence, or a "Never"
+  violation. Any blocking finding
   means CHANGES_REQUESTED.
 - **nit**: style, a small clarity point, or code larger or more general
   than the brief needs but not plainly speculative. Nits alone still get
@@ -114,6 +130,8 @@ Verdict: APPROVE | CHANGES_REQUESTED
 
 Testing strategy:
 - <rule>: met | not met — <why> | n/a
+Outcomes:
+- <O-NNN>: covered by <test> | not covered — <why> (or "none in the brief")
 Test integrity: clean | <violation, one line each>
 Checks run: <command: pass/fail, one per line>
 
