@@ -19,7 +19,7 @@ go to `elevationgain/rumble`; `gh` here uses `GH_CONFIG_DIR=~/.config/gh-persona
 Must pass before every review and before handoff:
 
 ```
-jq empty .claude-plugin/*.json && sh -n hooks/*.sh && python3 -m unittest discover -s tests -v
+jq empty .claude-plugin/*.json && sh -n hooks/*.sh && python3 -m unittest discover -s tests -v && { ! command -v claude >/dev/null || claude plugin validate . ; }
 ```
 
 ## Extra layers

@@ -54,6 +54,10 @@ left alone, and "no rumble" or "just do it" opts a request out.
 
 Repos without the config are untouched. The hook prints nothing there.
 
+In a clone of the Rumble repo itself, the same hook also warns in one line
+when the installed plugin is older than the version on the already-fetched
+`origin/main` (it never fetches), with the command to update it.
+
 To start it explicitly:
 
 ```
@@ -177,8 +181,9 @@ approve.
 | `scripts/ledger.py` | Validates and updates the Ledger: `validate`, `add`, `approve`, `verify`, `regress` |
 | `scripts/ledger_capture.py` | Stop hook logic: proposes outcomes from what the developer said this turn |
 | `scripts/ledger_approve.py` | UserPromptSubmit hook logic: "approve O-NNN" in the developer's prompt |
+| `scripts/version_check.py` | SessionStart hook logic: in the Rumble repo, warns when the installed plugin is older than `origin/main` |
 | `tests/` | `unittest` tests for `scripts/` |
-| `hooks/` | SessionStart hook that switches Rumble on where `.claude/rumble.md` exists; Stop and UserPromptSubmit hooks for Ledger capture and approval |
+| `hooks/` | SessionStart hook that switches Rumble on where `.claude/rumble.md` exists and warns on a stale plugin in the Rumble repo; Stop and UserPromptSubmit hooks for Ledger capture and approval |
 | `templates/rumble.md` | Starting point for a project's config |
 | `templates/miss.md` | Format of one miss block in a rules PR body |
 | `templates/rumble-retro.yml` | GitHub workflow that runs the retro when a Rumble PR merges |

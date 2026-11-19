@@ -3,6 +3,11 @@
 # changes through the loop. No config, no output: Rumble stays dormant.
 
 root="${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"
+
+# In the Rumble repo itself, warn if the installed plugin is older than
+# origin/main. Silent everywhere else, and never fails the session.
+python3 "$(dirname "$0")/../scripts/version_check.py" "$root" 2>/dev/null || true
+
 [ -f "$root/.claude/rumble.md" ] || exit 0
 
 cat <<'MSG'
