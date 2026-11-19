@@ -85,7 +85,9 @@ origin: session 2026-11-19 ("deleting a members row should cut access")
 - **By hand.** `/rumble:outcome <statement>` adds one as `proposed`.
 - **Approval.** Type "approve O-012", or "approve O-3, O-7 and O-12", in
   any prompt. A UserPromptSubmit hook moves those entries from `proposed`
-  to `approved` and leaves any other status alone. Only text you typed
+  to `approved` and leaves any other status alone. A question ("should I
+  approve O-3?") or a negation ("don't approve O-12") approves nothing.
+  Only text you typed
   reaches that hook, so the model can't approve, and the agents never set
   `approved`.
 - **Runs use it.** A brief lists the outcomes it adds, changes or relies

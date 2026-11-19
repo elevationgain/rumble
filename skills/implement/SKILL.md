@@ -116,7 +116,8 @@ requested 3 changes (2 blocking)".
    whose prerequisites are available. If anything fails after an APPROVE,
    run one more implementer → reviewer round. Never hand off red. Before
    that round, mark each brief outcome whose test failed:
-   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ledger.py regress O-NNN`.
+   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ledger.py regress O-NNN`, and
+   in that round's step 2 also stage `.claude/rumble/ledger.md` yourself.
 2. Check the diff contains only this work: `git log --oneline <base>..HEAD`.
 3. **Update the Ledger.** Take `handoff_sha=$(git rev-parse HEAD)` first.
    Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ledger.py validate`. For

@@ -131,6 +131,16 @@ class CaptureTest(unittest.TestCase):
         self.run_hook()
         self.assertFalse(self.ledger.exists())
 
+    def test_compaction_summary_is_not_the_developer(self):
+        self.write_transcript(
+            user("u1", "This session is being continued from a previous conversation. "
+                       "The tests must pass before handoff. You should never push to main.",
+                 isCompactSummary=True, isVisibleInTranscriptOnly=True),
+            user("u2", "Summary: it should be skipped too.", isVisibleInTranscriptOnly=True),
+        )
+        self.run_hook()
+        self.assertFalse(self.ledger.exists())
+
     def test_existing_entry_absorbs_a_duplicate(self):
         self.ledger.parent.mkdir(parents=True)
         self.ledger.write_text(

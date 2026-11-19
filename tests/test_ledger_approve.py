@@ -69,6 +69,17 @@ class ApproveHookTest(unittest.TestCase):
         self.run_hook("what does O-12 mean? I don't approve of it yet")
         self.assertEqual(self.ledger.read_text(), before)
 
+    def test_negated_or_asked_approval_changes_nothing(self):
+        before = self.ledger.read_text()
+        self.run_hook("Don't approve O-12 yet. Do not approve O-3. Never approve O-13!")
+        self.run_hook("Should I approve O-3 and O-12? Not approve O-13, I think.")
+        self.assertEqual(self.ledger.read_text(), before)
+
+    def test_approval_next_to_a_negated_one_still_counts(self):
+        self.run_hook("Don't approve O-12 yet. Approve O-3.")
+        self.assertEqual(self.status(3), "approved")
+        self.assertEqual(self.status(12), "proposed")
+
     def test_repo_without_rumble_config_is_a_no_op(self):
         (self.project / ".claude" / "rumble.md").unlink()
         before = self.ledger.read_text()
