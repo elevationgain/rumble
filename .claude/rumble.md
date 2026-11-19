@@ -51,6 +51,9 @@ jq empty .claude-plugin/*.json && sh -n hooks/*.sh && python3 -m unittest discov
 - Secrets and cost in CI: API keys only from repo secrets, never echoed;
   no model call when there's nothing to review
 - Bump `.claude-plugin/plugin.json` version when agent/skill behavior changes
+- A new or changed instruction must not contradict an existing rule
+  elsewhere in the same prompt or in another prompt (e.g. "amend commits"
+  next to "never force-push")
 
 ## Never
 

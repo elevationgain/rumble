@@ -1,0 +1,19 @@
+{
+  "run_id": "2026-10-01-feat-reviewer-blocking-bar",
+  "date": "2026-10-01",
+  "brief": "plans/bob-pull-ins.md Unit 1: checkable citations for blocking findings, no nit promotion, trace callers, findings no diff can fix go straight to Unresolved",
+  "branch": "feat/reviewer-blocking-bar",
+  "base": "main",
+  "start_sha": "23d4968dcd4dc5b09a8ef12ceae64fbe09fece98",
+  "plugin_version": "0.5.0",
+  "config_sha": "1ccdc2f",
+  "result": "approved",
+  "rounds": 1,
+  "round1_verdict": "APPROVE",
+  "findings": { "blocking": 0, "nit": 2 },
+  "disputed": 0,
+  "withdrawn": 0,
+  "unresolved": 0,
+  "test_integrity_violations": 0,
+  "handoff_sha": "adcdc36ecce9e5a4cf324243f4caf20fac1b1383"
+}

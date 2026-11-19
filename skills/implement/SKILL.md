@@ -98,7 +98,10 @@ Each round:
    implementer's "Findings addressed" section. Don't pass the rest of the
    implementer's report. The reviewer reads the
    diff itself.
-4. **Decide** from the reviewer's `Verdict:` line:
+4. **Decide** from the reviewer's `Verdict:` line and `Unresolved` line:
+   - `Unresolved` is non-empty and no other finding is blocking → stop
+     looping and go to step 4 with status **needs human decision**,
+     whatever the verdict.
    - `APPROVE` → go to step 4 (handoff).
    - `CHANGES_REQUESTED` → next round.
    - The same blocking finding comes back unchanged for a second time, or
