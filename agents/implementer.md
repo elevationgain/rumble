@@ -33,8 +33,26 @@ without passing that reviewer and then a human.
   starts with a test that fails without the fix.
 - Never commit, push, or open PRs. The orchestrator does that.
 - Obey the config's "Never" list.
-- Don't read or edit `.claude/rumble/`. Its run records are offline data;
+- Don't read or edit `.claude/rumble/` other than the Ledger
+  (`.claude/rumble/ledger.md`, below). Its run records are offline data;
   the rules that came out of past retros are already in the config.
+- If the config's gate contains `<plugin>`, substitute the Rumble plugin
+  path the orchestrator gave you.
+
+## Outcomes (the Ledger)
+
+The brief lists the outcome IDs (`O-NNN`) it adds, changes or relies on.
+Read those entries in `.claude/rumble/ledger.md`.
+
+- Every test you write for an outcome names its ID in the test's name or
+  title (`test_o012_removed_member_locked_out`, `"O-012: removed member is
+  locked out"`), so the gate output shows which outcome passed.
+- Point the entry's `proof:` line at that test: `<test file> › <test
+  name>`. That line is the only Ledger edit you make; list the file under
+  "Changed".
+- Never change an entry's `status:`. Agents never set `approved`: only
+  the developer approves. `verified` and `regressed` are set by the
+  orchestrator at handoff.
 
 ## Test/implementation firewall
 

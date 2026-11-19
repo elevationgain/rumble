@@ -30,6 +30,11 @@ Read `.claude/rumble.md`. If it doesn't exist, draft one from
 testing doc, then show it to the user. Write it only once they approve, and
 tell them to commit it with the work.
 
+Where the config's gate says `<plugin>`, it means this plugin's root,
+`${CLAUDE_PLUGIN_ROOT}`. Leave `<plugin>` literal in the config so it
+survives plugin upgrades; substitute it when you run the gate, and give
+both agents the resolved path every round.
+
 ## 1. Pin down the brief
 
 - **Plan file given:** read it. If no section or phase is named and the plan
@@ -38,6 +43,13 @@ tell them to commit it with the work.
   acceptance criteria, which test layers apply. When the request can
   reasonably be read more than one way, the brief lists the readings and
   the one chosen. Show it to the user and get a yes before starting.
+
+Every brief ends with an **Outcomes** line: the IDs from
+`.claude/rumble/ledger.md` it adds, changes or relies on, or `none`. For an
+outcome it adds, give it an ID now:
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ledger.py add --kind <never|does> --origin "brief <YYYY-MM-DD> (\"<request>\")" "<statement>"`.
+It lands as `proposed`. Never set `approved` yourself: only the developer
+approves, by saying "approve O-NNN" in their own prompt.
 
 These, and step 0, are the only places the loop asks the user anything.
 Write the brief to `$WORK/brief.md`. Both agents get the same brief, word
@@ -66,7 +78,9 @@ Each round:
    review. Wait for its report.
 2. **Commit the round** so the reviewer sees a stable diff. Stage by name
    only the files in the report's "Changed" and "Tests added/changed"
-   lines (`git add -- <paths>`), never `git add -A` or `git add .`. Then
+   lines (`git add -- <paths>`), never `git add -A` or `git add .`. In
+   round 1, also stage `.claude/rumble/ledger.md` if step 1 added
+   entries. Then
    check `git status --porcelain`:
    - A changed or untracked file the report doesn't list: build output
      the gitignore should cover, or something the implementer didn't
@@ -100,17 +114,32 @@ requested 3 changes (2 blocking)".
 
 1. Run the config's gate yourself, plus each extra layer the diff touches
    whose prerequisites are available. If anything fails after an APPROVE,
-   run one more implementer → reviewer round. Never hand off red.
+   run one more implementer → reviewer round. Never hand off red. Before
+   that round, mark each brief outcome whose test failed:
+   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ledger.py regress O-NNN`.
 2. Check the diff contains only this work: `git log --oneline <base>..HEAD`.
-3. **Record the run** (see "Run record" below). Take
-   `handoff_sha=$(git rev-parse HEAD)` first, then write the record and
-   commit only that file: `git add .claude/rumble/runs/<run_id>.json &&
-   git commit -m "rumble: record run <run_id>"`.
-4. `git push -u origin HEAD`, then open the PR with `gh pr create`. Title:
+3. **Update the Ledger.** Take `handoff_sha=$(git rev-parse HEAD)` first.
+   Run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ledger.py validate`. For
+   each brief outcome whose test (the one its `proof:` line names) passed
+   in the step-1 gate run, write the gate command, the output lines that
+   name the outcome's ID and the final summary line to `$WORK/O-NNN.txt`,
+   then
+   `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ledger.py verify O-NNN --sha $handoff_sha --output $WORK/O-NNN.txt`.
+   That copies the output to `.claude/rumble/evidence/O-NNN.txt` and marks
+   the entry `verified` at the handoff sha. It skips a `proposed` entry,
+   which stays proposed until the developer approves it; say so in the PR.
+4. **Record the run** (see "Run record" below). Write the record and
+   commit only it and the Ledger changes from step 3:
+   `git add .claude/rumble/runs/<run_id>.json .claude/rumble/ledger.md .claude/rumble/evidence &&
+   git commit -m "rumble: record run <run_id>"` (add the Ledger paths only
+   if they exist).
+5. `git push -u origin HEAD`, then open the PR with `gh pr create`. Title:
    what the change does. Body:
    - **Summary**: 2–4 bullets from the brief
    - **Rumble result**: approved in round N, or needs a human decision on
      finding(s) X
+   - **Outcomes**: each brief outcome with its status after step 3, and
+     any still `proposed` (the developer approves with "approve O-NNN")
    - **Testing strategy**: the reviewer's final checklist, verbatim
    - **Checks**: what ran locally and the result; anything not run, and why
    - **For the human reviewer**: nits the loop left, unresolved findings,
@@ -119,7 +148,7 @@ requested 3 changes (2 blocking)".
    - this line, verbatim apart from the values, which `/rumble:retro`
      parses: `Rumble run: <run_id> · handoff <handoff_sha>`
    - any attribution footer the session requires
-5. Stop. Give the user the PR URL and one line on what needs their eyes.
+6. Stop. Give the user the PR URL and one line on what needs their eyes.
    The loop never merges. After the PR merges, `/rumble:retro <PR#>`
    (or the project's `rumble-retro` workflow) captures what the human
    changed.
@@ -148,6 +177,7 @@ conflict. `<run_id>` is `<YYYY-MM-DD>-<branch name with / replaced by ->`.
   "withdrawn": 1,
   "unresolved": 0,
   "test_integrity_violations": 0,
+  "outcomes": { "added": 1, "verified": 2, "regressed": 0 },
   "handoff_sha": "<full sha>"
 }
 ```
@@ -159,6 +189,9 @@ test-file change, or a new test missing red-before-green evidence) across
 all rounds, whether or not they were later withdrawn — this number should
 be zero far more often than it isn't; a nonzero value across many runs is
 a signal the implementer's instructions on this need sharpening.
-`plugin_version` and `config_sha` tie the run to the guidance it ran
+`outcomes` counts Ledger entries: `added` is entries the run created
+(IDs in `.claude/rumble/ledger.md` at handoff but not at the start
+commit), `verified` and `regressed` are entries step 3 and step 1 left in
+that status. `plugin_version` and `config_sha` tie the run to the guidance it ran
 under, so a change in quality can be traced to a change in the prompts or
 the config. A run that stops before handoff writes no record.

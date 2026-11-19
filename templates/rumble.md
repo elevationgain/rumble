@@ -19,8 +19,13 @@ Follow CLAUDE.md. <!-- or spell out: branch naming, merge style -->
 Must pass before every review and before handoff:
 
 ```
-npm run lint && npm test && npm run build
+npm run lint && npm test && npm run build && python3 <plugin>/scripts/ledger.py validate
 ```
+
+Keep `<plugin>` as written: `/rumble:implement` substitutes the installed
+Rumble plugin's path when it runs the gate. The last command fails on a
+malformed Ledger entry, a duplicate ID, or a `verified` entry without
+proof and evidence. A repo with no Ledger passes it.
 
 ## Extra layers
 
@@ -49,6 +54,25 @@ The rules, one per line, so the reviewer can check each one:
 Project-specific risks the reviewer should look hard at:
 
 - <!-- e.g. auth gates, data deletion, timezone handling -->
+
+## Ledger
+
+Outcomes live in `.claude/rumble/ledger.md`, one entry each:
+
+```
+### O-012 · A removed member loses access within 30 s
+kind: never
+status: approved
+proof: tests/integration/gate.test.mjs › "O-012: removed member is locked out"
+evidence: .claude/rumble/evidence/O-012.txt (gate output) · verified at a1b2c3d, 2026-11-19
+origin: session 2026-11-19 ("deleting a members row should cut access")
+```
+
+`kind` is `never` or `does`; `status` is `proposed`, `approved`,
+`verified`, `regressed` or `retired`; `none` marks an empty proof or
+evidence; `notes:` is optional. Rumble proposes entries; only the
+developer approves one ("approve O-012" in a prompt). Tests for an
+outcome name its ID.
 
 ## Never
 
