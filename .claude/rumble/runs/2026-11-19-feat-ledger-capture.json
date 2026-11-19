@@ -1,0 +1,19 @@
+{
+  "run_id": "2026-11-19-feat-ledger-capture",
+  "date": "2026-11-19",
+  "brief": "Rumble 0.8.0 phase 1: the Ledger (format, parser, validator), Stop-hook capture, prompt approval, /rumble:outcome, runs use outcomes",
+  "branch": "feat/ledger-capture",
+  "base": "main",
+  "start_sha": "e1febb9dd7269d7eb753bdf5c357b1aab08b835e",
+  "plugin_version": "0.6.0",
+  "config_sha": "f8c5086",
+  "result": "approved",
+  "rounds": 2,
+  "round1_verdict": "CHANGES_REQUESTED",
+  "findings": { "blocking": 1, "nit": 3 },
+  "disputed": 0,
+  "withdrawn": 0,
+  "unresolved": 0,
+  "test_integrity_violations": 0,
+  "handoff_sha": "109ba8f89c17c963d4ca29c75b9a6fbb71d96721"
+}
