@@ -129,6 +129,79 @@ class DepthTest(unittest.TestCase):
         self.assertEqual(out["profile"], "standard")
         self.assertTrue(out["critical_paths"])
 
+    FULL = {"profile": "prototype", "critical_paths": ["src/auth/", "db/"],
+            "sample_rate": 0.2, "max_rounds": 6}
+
+    def test_whole_line_comment_before_first_key(self):
+        self.settings_section(
+            """\
+            # internal dashboard, so prototype
+            profile: prototype
+            critical_paths:
+              - src/auth/
+              - db/
+            sample_rate: 0.2
+            max_rounds: 6
+            """
+        )
+        self.assertEqual(self.settings(), self.FULL)
+
+    def test_whole_line_comment_between_keys(self):
+        self.settings_section(
+            """\
+            profile: prototype
+            # auth and migrations are never light
+            critical_paths:
+              - src/auth/
+              - db/
+            sample_rate: 0.2
+            max_rounds: 6
+            """
+        )
+        self.assertEqual(self.settings(), self.FULL)
+
+    def test_whole_line_comment_between_list_items(self):
+        self.settings_section(
+            """\
+            profile: prototype
+            critical_paths:
+              - src/auth/
+            # migrations too
+              - db/
+            sample_rate: 0.2
+            max_rounds: 6
+            """
+        )
+        self.assertEqual(self.settings(), self.FULL)
+
+    def test_whole_line_comment_after_last_item(self):
+        self.settings_section(
+            """\
+            profile: prototype
+            critical_paths:
+              - src/auth/
+              - db/
+            # end of critical paths
+            sample_rate: 0.2
+            max_rounds: 6
+            # end of settings
+            """
+        )
+        self.assertEqual(self.settings(), self.FULL)
+
+    def test_bare_hash_line_is_a_comment(self):
+        self.settings_section("profile: prototype\n#\nmax_rounds: 6\n")
+        self.assertEqual(self.settings(),
+                         dict(DEFAULTS, profile="prototype", max_rounds=6))
+
+    def test_next_h2_heading_ends_section(self):
+        self.settings_section("profile: prototype\n\n## Next\n\nmax_rounds: 6\n")
+        self.assertEqual(self.settings(), dict(DEFAULTS, profile="prototype"))
+
+    def test_h3_heading_ends_section(self):
+        self.settings_section("profile: prototype\n\n### Sub\n\nmax_rounds: 6\n")
+        self.assertEqual(self.settings(), dict(DEFAULTS, profile="prototype"))
+
     def test_sample_rate_bounds_accepted(self):
         for rate in ("0", "1", "1.0"):
             with self.subTest(rate=rate):
