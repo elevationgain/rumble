@@ -55,6 +55,24 @@ Project-specific risks the reviewer should look hard at:
 
 - <!-- e.g. auth gates, data deletion, timezone handling -->
 
+## Depth
+
+How much loop each run gets. With no `## Settings` section every run is
+`standard`: implementer and an independent reviewer, up to 4 rounds. To
+use it, remove the comment markers around the example. An unknown key or
+a bad value stops the run before round 1.
+
+<!--
+## Settings
+
+profile: standard          # prototype | standard | critical: the default depth and the floor
+critical_paths:            # path prefixes that force `critical`
+  - src/auth/
+  - supabase/migrations/
+sample_rate: 0.2           # 0-1: share of light runs that also get an unannounced review
+max_rounds: 4              # positive integer
+-->
+
 ## Ledger
 
 Outcomes live in `.claude/rumble/ledger.md`, one entry each:

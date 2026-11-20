@@ -5,11 +5,20 @@ fresh agent reviews against the project's testing strategy, they go back
 and forth until the reviewer approves, then a PR goes to a human.
 
 ```
-brief ─▶ implementer ─▶ commit ─▶ reviewer (fresh each round)
-              ▲                        │
-              └── CHANGES_REQUESTED ───┤
-                                       ▼ APPROVE
-                          full gate ─▶ PR ─▶ human ─▶ merge
+brief ─▶ triage: depth = max(depth.py minimum, proposed)
+              │
+              ▼
+         implementer ─▶ commit ─▶ re-check minimum on the diff (may raise depth)
+              ▲                        │ light                 │ standard / critical
+              │                        ▼                       ▼
+              │                 self-check in the       reviewer (fresh each round)
+              │                 implementer's report           │
+              └── not met / CHANGES_REQUESTED ─────────────────┤
+                                                               ▼ met / APPROVE
+                full gate ─▶ (light, if sampled: fresh reviewer, non-blocking)
+                                       │
+                                       ▼
+                                 PR ─▶ human ─▶ merge
                                                         │
                     human runs /rumble:retro <PR#> ◀────┘
                                  │
@@ -24,8 +33,19 @@ brief ─▶ implementer ─▶ commit ─▶ reviewer (fresh each round)
           chore/rumble-retro-<N> PR ─▶ human merges ─▶ .claude/rumble.md
 ```
 
-- **Up to 4 rounds.** The implementer can dispute a finding and the reviewer
-  decides it. A finding still disputed after two rounds goes to the human
+- **Depth per run.** Before round 1 the orchestrator triages the brief
+  to `light`, `standard` or `critical`. `scripts/depth.py` computes a
+  floor from the config's `## Settings` (the profile, `critical_paths`
+  prefixes, and `never` outcomes the brief relies on); the model can
+  raise the depth above it, never lower it, and each round re-checks the
+  floor against the actual diff. `light` skips the reviewer: the
+  implementer self-checks each acceptance criterion and outcome, and a
+  `sample_rate` share of light runs get an unannounced, non-blocking
+  review whose blocking findings are logged as light-run misses.
+  `critical` runs as `standard` for now. With no `## Settings`, every run
+  is `standard`.
+- **Up to `max_rounds` rounds (4 by default).** The implementer can
+  dispute a finding and the reviewer decides it. A finding still disputed after two rounds goes to the human
   as unresolved rather than looping.
 - **The reviewer is read-only and independent.** It gets the brief and the
   diff, not the implementer's reasoning, and runs the checks itself.
@@ -108,8 +128,10 @@ origin: session 2026-11-19 ("deleting a members row should cut access")
 ## Learning from misses
 
 Each run commits a record to `.claude/rumble/runs/<run_id>.json`: rounds,
-findings, the verdict, outcomes added, verified and regressed, and the plugin version and config hash it ran
-under. The PR body carries a `Rumble run: <id> · handoff <sha>` line.
+findings, the verdict, outcomes added, verified and regressed, the
+depth with its minimum and reasons, whether it was raised mid-run or
+sampled and the light-run misses, and the plugin version and config hash
+it ran under. The PR body carries a `Rumble run: <id> · handoff <sha>` line.
 
 After the PR merges, the retro reads what the human changed after
 handoff and what they commented, sorts each correction (Wrong / Gap /
@@ -135,6 +157,10 @@ repo can't steer the grading. A PR with no `Rumble run:` line, or one
 that merged as handed off with no such comments, stops there: nothing
 to grade, nothing posted.
 
+A miss from a run whose record says `depth: light` also gets a drafted
+triage rule, a `critical_paths` prefix or a `profile` change in
+`## Settings`, through the same rules PR.
+
 Aggregate runs with `jq -s . .claude/rumble/runs/*.json`. Round-1
 approval rate and misses per retro are the numbers to watch.
 
@@ -145,6 +171,25 @@ commands, slower test layers, testing-strategy rules, test layout, review
 focus and "never" list. See `templates/rumble.md`. If a project has none,
 the first run drafts one from its `CLAUDE.md`, CI and scripts for you to
 approve.
+
+An optional `## Settings` section sets the depth triage:
+
+```
+## Settings
+
+profile: standard          # prototype | standard | critical: the default depth and the floor
+critical_paths:            # path prefixes that force `critical`
+  - src/auth/
+sample_rate: 0.2           # 0-1: share of light runs that also get an unannounced review
+max_rounds: 4              # positive integer
+```
+
+`prototype` sets the floor at `light`. A path is under a prefix when it
+equals it or sits below it as a directory, so `src/auth/` doesn't match
+`src/authz/`. No section means `standard`, no critical paths,
+`sample_rate: 0` and `max_rounds: 4`, the loop as it was before depths.
+An unknown key or a bad value stops the run before round 1;
+`python3 <plugin>/scripts/depth.py settings` shows what it reads.
 
 ## Layout
 
@@ -158,6 +203,7 @@ approve.
 | `skills/outcome/SKILL.md` | `/rumble:outcome`: add one Ledger outcome as `proposed` |
 | `skills/retro/SKILL.md` | Post-merge capture: grade misses, post them on the PR, propose config edits through a PR |
 | `scripts/retro_evidence.py` | Collects post-handoff commits and comments from people with write access; exit 10 means skip the retro |
+| `scripts/depth.py` | Depth triage helper: `settings`, `minimum`, `resolve`, `sample` |
 | `scripts/ledger.py` | Validates and updates the Ledger: `validate`, `add`, `approve`, `verify`, `regress` |
 | `scripts/ledger_capture.py` | Stop hook logic: proposes outcomes from what the developer said this turn |
 | `scripts/ledger_approve.py` | UserPromptSubmit hook logic: "approve O-NNN" in the developer's prompt |
