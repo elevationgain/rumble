@@ -24,9 +24,7 @@ jq empty .claude-plugin/*.json && sh -n hooks/*.sh && python3 -m unittest discov
 
 ## Extra layers
 
-| Command | Run when | Needs |
-|---|---|---|
-| `npx --yes @action-validator/cli <file>` or `actionlint` | a workflow YAML is added or changed | network (npx) or actionlint |
+None.
 
 ## Testing strategy
 
@@ -48,8 +46,8 @@ jq empty .claude-plugin/*.json && sh -n hooks/*.sh && python3 -m unittest discov
   prompt must match every other prompt, template and script that uses it
 - The human-approval boundary: nothing may write to a project's
   `.claude/rumble.md` except through a change a human merges
-- Secrets and cost in CI: API keys only from repo secrets, never echoed;
-  no model call when there's nothing to review
+- Cost and secrets: no model call when there's nothing to review; no
+  secrets or API keys in scripts
 - Bump `.claude-plugin/plugin.json` version when agent/skill behavior changes
 - A new or changed instruction must not contradict an existing rule
   elsewhere in the same prompt or in another prompt (e.g. "amend commits"

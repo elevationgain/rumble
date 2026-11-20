@@ -11,10 +11,12 @@ brief ─▶ implementer ─▶ commit ─▶ reviewer (fresh each round)
                                        ▼ APPROVE
                           full gate ─▶ PR ─▶ human ─▶ merge
                                                         │
-                              retro_evidence.py (in CI) ◀┘
+                    human runs /rumble:retro <PR#> ◀────┘
+                                 │
+                         retro_evidence.py
                                  │ exit 0         │ exit 10
                                  ▼                ▼
-                   /rumble:retro --auto        nothing
+                  human grades each miss       nothing
                                  │
                grading comment + rumble-retro label on the merged PR
                                  │ rules proposed?
@@ -123,33 +125,15 @@ results live on GitHub, not in your repo:
 
 The agents only ever see rules a human merged.
 
-Run it by hand with `/rumble:retro <PR#>` (you grade each miss before
-anything is posted), or let the workflow run it on every merge.
+Run it with `/rumble:retro <PR#>` after the merge. You grade each miss
+before anything is posted.
 
-### The retro workflow
-
-1. Copy `templates/rumble-retro.yml` to `.github/workflows/rumble-retro.yml`.
-2. Add an `ANTHROPIC_API_KEY` repository secret.
-3. Settings → Actions → General: allow GitHub Actions to create pull
-   requests, so the workflow can open the rules PR.
-
-On each merged PR, `scripts/retro_evidence.py` decides first. Only
-commits after handoff and comments from the repo's owners, members and
-collaborators count; bots and anyone else are ignored, so a stranger's
-comment on a public repo can't start a paid run or steer it. A PR with
-no `Rumble run:` line, or one that merged as handed off with no such
-comments, stops there: no model call, no output. Otherwise Claude Code
-runs `/rumble:retro <PR#> --auto` headless in `--restricted` mode: it
-reads only the checkout, the evidence and the plugin, runs only
-read-only `gh` and `git` commands, and writes its results to files. A
-step with no model posts the grading comment and adds the label; a
-second job with no model applies only the `.claude/rumble.md` change and
-opens the rules PR. Nothing is pushed to the base branch. The model spend is capped with
-`--max-budget-usd`; set `RUMBLE_REF` to pin the Rumble version.
-
-PRs opened with the default `GITHUB_TOKEN` don't trigger other
-workflows, so CI won't run on the rules PR on its own. Close and reopen
-it, or push to it, to start CI.
+`scripts/retro_evidence.py` decides first. Only commits after handoff
+and comments from the repo's owners, members and collaborators count;
+bots and anyone else are ignored, so a stranger's comment on a public
+repo can't steer the grading. A PR with no `Rumble run:` line, or one
+that merged as handed off with no such comments, stops there: nothing
+to grade, nothing posted.
 
 Aggregate runs with `jq -s . .claude/rumble/runs/*.json`. Round-1
 approval rate and misses per retro are the numbers to watch.
@@ -181,4 +165,3 @@ approve.
 | `hooks/` | SessionStart hook that switches Rumble on where `.claude/rumble.md` exists; Stop and UserPromptSubmit hooks for Ledger capture and approval |
 | `templates/rumble.md` | Starting point for a project's config |
 | `templates/miss.md` | Format of one miss block in a rules PR body |
-| `templates/rumble-retro.yml` | GitHub workflow that runs the retro when a Rumble PR merges |

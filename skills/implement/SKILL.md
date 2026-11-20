@@ -154,8 +154,7 @@ requested 3 changes (2 blocking)".
    - any attribution footer the session requires
 6. Stop. Give the user the PR URL and one line on what needs their eyes.
    The loop never merges. After the PR merges, `/rumble:retro <PR#>`
-   (or the project's `rumble-retro` workflow) captures what the human
-   changed.
+   captures what the human changed.
 
 ## Run record
 
