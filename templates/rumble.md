@@ -59,8 +59,10 @@ Project-specific risks the reviewer should look hard at:
 
 How much loop each run gets. With no `## Settings` section every run is
 `standard`: implementer and an independent reviewer, up to 4 rounds. To
-use it, remove the comment markers around the example. An unknown key or
-a bad value stops the run before round 1.
+use it, remove the comment markers around the example. `#` starts a
+comment, either a whole line or the end of one, and the next `##` heading
+ends the section. An unknown key or a bad value stops the run before
+round 1.
 
 <!--
 ## Settings

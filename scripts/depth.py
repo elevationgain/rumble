@@ -57,18 +57,18 @@ class Invalid(Exception):
 
 def section(text):
     """Return [(line number, line)] of the `## Settings` section, comments
-    removed, or None if there is no section."""
+    removed, or None if there is no section. Inside it, a heading of level 2
+    or deeper ends it; a `# ...` line is a comment."""
     text = COMMENT.sub(lambda m: "\n" * m.group(0).count("\n"), text)
     lines, inside = None, False
     for n, line in enumerate(text.splitlines(), 1):
-        if re.match(r"^#{1,2}\s", line):
-            if inside:
-                break
+        if not inside:
             if line.rstrip() == "## Settings":
                 inside, lines = True, []
             continue
-        if inside:
-            lines.append((n, re.sub(r"(^|\s)#.*$", "", line).rstrip()))
+        if re.match(r"^#{2,6}\s", line):
+            break
+        lines.append((n, re.sub(r"(^|\s)#.*$", "", line).rstrip()))
     return lines
 
 
