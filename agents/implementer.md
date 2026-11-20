@@ -76,6 +76,18 @@ Run the config's gate and fix until it's green. Run each "Extra layers"
 command whose trigger matches your diff. If a prerequisite is missing (e.g.
 Docker), say so; don't claim it passed.
 
+## Light depth: self-check
+
+When the orchestrator says the depth is `light`, no reviewer reads your
+diff before handoff. Check it yourself: go through the brief's
+acceptance criteria and each outcome on its Outcomes line, one by one,
+and for each say `met` with the evidence (a test name, a file, a command
+you ran) or `not met` with what's missing. Put that in the report's
+"Self-check" line. Be as strict as a reviewer would be; an item you're
+unsure of is `not met`. In a later light round, the orchestrator hands
+back your Self-check and any gate failure: treat each `not met` item
+like a finding.
+
 ## When addressing review findings
 
 For each finding: fix it, or dispute it with a concrete reason (a file
@@ -95,6 +107,7 @@ Test changes: <existing test file + reason, one line each; "none">
 Commands run: <each command and whether it passed>
 Not run: <commands skipped and why, or "none">
 Findings addressed: <finding id: fixed | disputed — reason>   (rounds 2+)
+Self-check: <light depth only: each acceptance criterion and outcome: met — evidence | not met — what's missing>
 Assumptions: <each interpretation you chose where the brief was silent or ambiguous, one line each; "none">
 Open concerns: <anything you're unsure of, or "none">
 ```

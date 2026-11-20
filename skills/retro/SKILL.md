@@ -102,6 +102,16 @@ Then draft the rules: for each `rule-missing` miss, and each
 right section of `.claude/rumble.md`, followed by `<!-- from #<N> -->`
 so the rule keeps its provenance.
 
+If the run record says `"depth": "light"`, every real miss (anything but
+`not-a-miss`) also gets a drafted triage rule: the `## Settings` change
+that would have raised that run above `light`. Either a `critical_paths`
+prefix covering the files the miss was in, or a `profile` change. Add
+the section if the config has none (keys left out keep their defaults),
+and tag the changed line `<!-- from #<N> -->`. It goes through the same rules PR as the other
+rules. Before committing it there, check the edited config with
+`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/depth.py settings`; exit 1 means
+the edit is wrong.
+
 ## 4. Grade with the human
 
 Show the grading table (below) and the drafted rules as a diff. Ask the
