@@ -1,0 +1,19 @@
+{
+  "run_id": "2026-11-19-chore-dogfood-retro-version-check",
+  "date": "2026-11-19",
+  "brief": "Install the retro workflow in this repo, warn at SessionStart when the installed plugin is older than origin/main, and run claude plugin validate in the gate",
+  "branch": "chore/dogfood-retro-version-check",
+  "base": "main",
+  "start_sha": "ded12102cf08c09a4b205820b88299d2d5004930",
+  "plugin_version": "0.8.0",
+  "config_sha": "c5d34ed",
+  "result": "approved",
+  "rounds": 1,
+  "round1_verdict": "APPROVE",
+  "findings": { "blocking": 0, "nit": 0 },
+  "disputed": 0,
+  "withdrawn": 0,
+  "unresolved": 0,
+  "test_integrity_violations": 0,
+  "handoff_sha": "8c364716ba0afe71ac9188973e21058ff5349433"
+}
