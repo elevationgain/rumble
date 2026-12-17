@@ -45,8 +45,11 @@ brief ─▶ triage: depth = max(depth.py minimum, proposed)
   `critical` runs as `standard` for now. With no `## Settings`, every run
   is `standard`.
 - **Up to `max_rounds` rounds (4 by default).** The implementer can
-  dispute a finding and the reviewer decides it. A finding still disputed after two rounds goes to the human
-  as unresolved rather than looping.
+  dispute a finding and the reviewer decides it. A finding still in
+  dispute after the implementer has disputed it twice goes to the human
+  as unresolved rather than looping. So does a finding no change on the
+  branch can fix (a conflict with another open PR, a product question
+  the brief doesn't answer), in the round it's found.
 - **The reviewer is read-only and independent.** It gets the brief and the
   diff, not the implementer's reasoning, and runs the checks itself.
 - **Tests are load-bearing, not decoration.** New tests need red-before-green
@@ -55,6 +58,18 @@ brief ─▶ triage: depth = max(depth.py minimum, proposed)
   as blocking.
 - **The loop never merges.**
 
+Rumble is pre-1.0 (see `.claude-plugin/plugin.json` for the version):
+expect the config format and run records to change between releases.
+
+## Requirements
+
+- Claude Code
+- `git`, and a GitHub remote: the loop hands off through a PR and the
+  retro reads the merged PR
+- `gh`, signed in (`gh auth status`) with push access to the repo
+- `python3` (standard library only)
+- `jq`, only for aggregating run records
+
 ## Install
 
 ```
@@ -62,9 +77,24 @@ brief ─▶ triage: depth = max(depth.py minimum, proposed)
 /plugin install rumble@rumble
 ```
 
+Claude Code runs a cached copy of the plugin, so a new release reaches
+you only when the version in `plugin.json` changes and you update it
+through `/plugin`.
+
 To work on Rumble itself, point the marketplace at a local clone
-(`/plugin marketplace add ~/Projects/rumble`), or run
-`claude --plugin-dir ~/Projects/rumble`.
+(`/plugin marketplace add /path/to/rumble`), or run
+`claude --plugin-dir /path/to/rumble`. Run the tests with
+`python3 -m unittest discover -s tests`.
+
+## Getting started in a repo
+
+Rumble does nothing in a repo until it has a `.claude/rumble.md`. Run
+`/rumble:implement <your first change>` once: with no config, the first
+run drafts one from the repo's `CLAUDE.md`, CI and scripts and asks you
+to approve it before it starts. It goes in with that first change; once
+it's in the repo, the SessionStart hook routes code changes through the
+loop. See
+[Per-project config](#per-project-config) for what goes in it.
 
 ## Use
 
@@ -101,16 +131,18 @@ origin: session 2026-11-19 ("deleting a members row should cut access")
   you typed in the turn that just ended. Each sentence with "it should…",
   "should never…", "never…", "make sure…" or "must…/must not…" becomes a
   `proposed` entry, with your sentence and the date as its origin. It's
-  plain pattern matching, no model call, and each turn is read once. A
-  statement that matches an existing entry (ignoring case, punctuation
-  and whitespace) is merged into it instead of added.
+  plain pattern matching, no model call, and each turn is read once.
+  Questions and fenced code are skipped. A statement that matches an
+  existing entry (ignoring case, punctuation and whitespace) is merged
+  into it instead of added. Because it's pattern matching, a passing
+  "never" or "must" in conversation also lands in `proposed`: that's
+  what approval is for, and unapproved entries do nothing.
 - **By hand.** `/rumble:outcome <statement>` adds one as `proposed`.
 - **Approval.** Type "approve O-012", or "approve O-3, O-7 and O-12", in
   any prompt. A UserPromptSubmit hook moves those entries from `proposed`
   to `approved` and leaves any other status alone. A question ("should I
   approve O-3?") or a negation ("don't approve O-12") approves nothing.
-  Only text you typed
-  reaches that hook, so the model can't approve, and the agents never set
+  Only text you typed reaches that hook, so the model can't approve, and the agents never set
   `approved`.
 - **Runs use it.** A brief lists the outcomes it adds, changes or relies
   on. The implementer names the outcome ID in each test it writes for one
@@ -208,6 +240,11 @@ An unknown key or a bad value stops the run before round 1;
 | `scripts/ledger_capture.py` | Stop hook logic: proposes outcomes from what the developer said this turn |
 | `scripts/ledger_approve.py` | UserPromptSubmit hook logic: "approve O-NNN" in the developer's prompt |
 | `tests/` | `unittest` tests for `scripts/` |
+| `docs/plans/` | Design plans for past releases |
 | `hooks/` | SessionStart hook that switches Rumble on where `.claude/rumble.md` exists; Stop and UserPromptSubmit hooks for Ledger capture and approval |
 | `templates/rumble.md` | Starting point for a project's config |
 | `templates/miss.md` | Format of one miss block in a rules PR body |
+
+## License
+
+MIT. See [LICENSE](LICENSE).
