@@ -7,13 +7,13 @@
   "start_sha": "11e72c9f0b2bbac4a6b9858e80406b1423afcbf6",
   "plugin_version": "0.9.1",
   "config_sha": "5a479b8",
-  "result": "needs-human",
-  "rounds": 1,
+  "result": "approved",
+  "rounds": 2,
   "round1_verdict": "APPROVE",
-  "findings": { "blocking": 0, "nit": 3 },
+  "findings": { "blocking": 0, "nit": 5 },
   "disputed": 0,
   "withdrawn": 0,
-  "unresolved": 1,
+  "unresolved": 0,
   "test_integrity_violations": 0,
   "outcomes": { "added": 0, "verified": 0, "regressed": 0 },
   "depth": "standard",
@@ -22,5 +22,5 @@
   "depth_raised_mid_run": false,
   "sampled": false,
   "light_run_misses": 0,
-  "handoff_sha": "a5fae63815195606f3d37026f456a9bd42175cd2"
+  "handoff_sha": "869dd758e63617a931ea6f17fd846d20ee0ce0ca"
 }
