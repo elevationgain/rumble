@@ -1,0 +1,55 @@
+{
+  "contract": 1,
+  "package": { "id": "members", "version": "2026-12-22.1" },
+  "components": [
+    {
+      "id": "audit-log",
+      "title": "Append-only audit log",
+      "owner": "audit-foundation",
+      "contract": "components/audit-log.schema.json",
+      "failure": "If the entry can't be written, the action it records doesn't happen",
+      "concurrency": "Append only; entries are never updated"
+    }
+  ],
+  "decisions": [
+    { "id": "d-session-store", "title": "Sessions live in the database", "doc": "decisions/session-store.md" }
+  ],
+  "slices": [
+    {
+      "id": "audit-foundation",
+      "title": "Record an action in the audit log",
+      "doc": "slices/audit-foundation.md",
+      "depends_on": [],
+      "uses": [],
+      "decisions": [],
+      "outcomes": [
+        { "id": "audit-recorded", "kind": "does", "proof": "local",
+          "statement": "Every membership change leaves one audit entry" }
+      ]
+    },
+    {
+      "id": "remove-member",
+      "title": "Remove a member",
+      "doc": "slices/remove-member.md",
+      "depends_on": ["audit-foundation"],
+      "uses": ["audit-log"],
+      "decisions": ["d-session-store"],
+      "critical": "Changes who has access",
+      "outcomes": [
+        { "id": "removed-loses-access", "kind": "never", "proof": "integration",
+          "statement": "A removed member never keeps access for more than 30 s" }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-removal-notice",
+      "kind": "decision",
+      "text": "Is a removed member told by email?",
+      "owner": "product",
+      "blocks": ["remove-member"],
+      "default": "No email is sent",
+      "answer": null
+    }
+  ]
+}

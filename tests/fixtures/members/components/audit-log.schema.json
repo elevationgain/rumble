@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Audit entry",
+  "type": "object",
+  "required": ["id", "at", "actor", "action", "member"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string" },
+    "at": { "type": "string", "format": "date-time" },
+    "actor": { "type": "string" },
+    "action": { "enum": ["added", "removed", "role-changed"] },
+    "member": { "type": "string" }
+  }
+}

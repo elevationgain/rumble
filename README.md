@@ -157,6 +157,32 @@ origin: session 2026-11-19 ("deleting a members row should cut access")
   a malformed entry, a duplicate ID, or a `verified` entry without proof
   and evidence. The template puts it in the gate.
 
+## Build packages
+
+A build package is a spec cut into slices, each one PR-sized piece of
+behavior with its outcomes, its dependencies and the shared components
+it uses. It's a directory with a `build-package.json` that any spec tool,
+or a person, can write. The fields and rules are in
+[`docs/package-contract.md`](docs/package-contract.md), and
+`tests/fixtures/members/` is a complete example.
+
+Check one before building from it:
+
+```
+python3 <plugin>/scripts/spec_package.py check <dir>
+```
+
+It lists every problem in one run, such as a reference to nothing, a
+dependency cycle, or a slice that uses a component without depending on
+the one that builds it. If there are no errors, it lists the slices in
+build order, each `ready` or `blocked`. A slice waiting on an open
+question is blocked, and the rest can still go ahead. `--slice ID` also
+fails when that slice is blocked, and `--json` gives the result to a
+script. The checker is one standalone file that calls no model and no
+network, so a spec tool can run its own copy without installing Rumble.
+
+`/rumble:implement` doesn't read packages yet.
+
 ## Learning from misses
 
 Each run commits a record to `.claude/rumble/runs/<run_id>.json`: rounds,
@@ -239,7 +265,10 @@ An unknown key or a bad value stops the run before round 1;
 | `scripts/ledger.py` | Validates and updates the Ledger: `validate`, `add`, `approve`, `verify`, `regress` |
 | `scripts/ledger_capture.py` | Stop hook logic: proposes outcomes from what the developer said this turn |
 | `scripts/ledger_approve.py` | UserPromptSubmit hook logic: "approve O-NNN" in the developer's prompt |
+| `scripts/spec_package.py` | Build package checker: `check`. Standalone, so it can be copied elsewhere |
 | `tests/` | `unittest` tests for `scripts/` |
+| `tests/fixtures/members/` | The example build package |
+| `docs/package-contract.md` | The build package contract: fields, rules, output |
 | `docs/plans/` | Design plans for past releases |
 | `hooks/` | SessionStart hook that switches Rumble on where `.claude/rumble.md` exists; Stop and UserPromptSubmit hooks for Ledger capture and approval |
 | `templates/rumble.md` | Starting point for a project's config |
