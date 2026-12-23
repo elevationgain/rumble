@@ -77,7 +77,9 @@ This is the manifest of [`tests/fixtures/members/`](../tests/fixtures/members/),
 - **A key may appear only once** in an object.
 - **Text** is a string with something other than whitespace in it.
 - **A path** is relative to the package directory and uses `/`. It names a regular file inside the package that has
-  something other than whitespace in it. A symlink is fine if it stays inside.
+  something other than whitespace in it. It never leaves the package directory on the way, even to come back:
+  `../members/x.md` would break once the directory is renamed or copied. `slices/../decisions/x.md` is fine, and so is a
+  symlink that resolves to somewhere inside.
 - **The manifest is strict JSON in UTF-8,** without a byte order mark.
 
 ### Manifest
@@ -88,7 +90,7 @@ This is the manifest of [`tests/fixtures/members/`](../tests/fixtures/members/),
 | `package` | The package's own `id` and `version` |
 | `components` | List of components |
 | `decisions` | List of decisions |
-| `slices` | List of slices |
+| `slices` | List of slices, at least one |
 | `questions` | List of questions |
 
 ### `package`
@@ -194,12 +196,12 @@ An error means the package is broken, and nothing in it can be built. All errors
 | `unsupported-contract` | `contract` is anything but the integer `1`. Nothing else is reported with it, since another version has other rules |
 | `missing-field` | A required key is left out |
 | `unknown-field` | A key isn't in this contract and doesn't start with `x-` |
-| `bad-value` | A value has the wrong type, is empty or isn't one of the allowed values; an ID is malformed or reserved; a path contains `\`; a key or a listed ID is repeated |
+| `bad-value` | A value has the wrong type, is empty or isn't one of the allowed values; an ID is malformed or reserved; a path contains `\`; a key or a listed ID is repeated; `slices` is `[]` |
 | `duplicate-id` | Two entries have the same ID |
 | `unknown-reference` | An ID in `owner`, `depends_on`, `uses`, `decisions` or `blocks` names no entry of the right kind |
 | `missing-file` | A path doesn't lead to a regular file that can be read |
 | `empty-file` | A file is empty, or holds only whitespace |
-| `outside-package` | A path is absolute, or leads outside the package directory through `..` or a symlink |
+| `outside-package` | A path is absolute, or leaves the package directory at any point through `..` or a symlink, even if it comes back |
 | `invalid-json` | A component's `.json` contract isn't strict JSON in UTF-8 |
 | `dependency-cycle` | Slices depend on each other, or one depends on itself. The message lists the members and the links between them. Cycles that share a slice are one error |
 | `missing-dependency` | A slice uses a component without depending, directly or through other slices, on the slice that builds it |
@@ -207,7 +209,7 @@ An error means the package is broken, and nothing in it can be built. All errors
 
 A problem isn't reported again as its own consequence, so fixing one can bring up another it was hiding:
 - While an entry has no usable ID, or its list can't be read, references that match nothing of that kind aren't
-  reported. They may be meant for that entry.
+  reported. They may be meant for that entry. The same goes for references to slices when `slices` is `[]`.
 - While a slice's `depends_on` is unusable or names something that isn't a slice, or two slices share its ID,
   `missing-dependency` isn't reported for that slice or for those that depend on it.
 

@@ -149,6 +149,9 @@ class Checker:
                 self.package = package
         self.components = self.entries("component", top, "components", "", None)
         self.decisions = self.entries("decision", top, "decisions", "", None)
+        if top.get("slices") == []:
+            self.error("bad-value", None, "slices: a package needs at least one slice")
+            del top["slices"]  # so references to slices aren't reported too
         self.slices = self.entries("slice", top, "slices", "", None)
         for s in self.slices:
             self.read_outcomes(s)
@@ -249,6 +252,16 @@ class Checker:
 
     # --- files -----------------------------------------------------------------
 
+    def leaves(self, path):
+        """Whether following a path goes outside the package at any step, even
+        if it comes back: `../NAME/x` breaks once the directory is renamed."""
+        at = self.root
+        for part in path.split("/"):
+            at = Path(os.path.realpath(at / part))
+            if at != self.root and self.root not in at.parents:
+                return True
+        return False
+
     def check_file(self, kind, path, place, ident):
         if "\\" in path:
             self.error("bad-value", ident, f"{place}: use / in {show(path)}")
@@ -256,8 +269,7 @@ class Checker:
         # Joined as text, so a trailing slash on a file still counts as missing.
         full = os.path.join(self.root, path)
         try:
-            real = Path(os.path.realpath(full))
-            if os.path.isabs(path) or (real != self.root and self.root not in real.parents):
+            if os.path.isabs(path) or self.leaves(path):
                 self.error("outside-package", ident,
                            f"{place}: {show(path)} is outside the package")
                 return

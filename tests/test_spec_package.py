@@ -224,6 +224,12 @@ class SpecPackageTest(unittest.TestCase):
                 change()
                 self.fails(("bad-value", ident))
 
+    def test_a_package_needs_a_slice(self):
+        # The component's owner and the question's blocks still name slices.
+        self.m["slices"] = []
+        error, = self.fails(("bad-value", None))
+        self.assertIn("at least one slice", error["message"])
+
     def test_repeated_key_is_a_bad_value(self):
         path = self.pkg / MANIFEST
         good = path.read_text()
@@ -328,6 +334,26 @@ class SpecPackageTest(unittest.TestCase):
                 self.remove["doc"] = path
                 self.fails(("outside-package", "remove-member"))
 
+    def test_path_that_leaves_the_package_and_comes_back(self):
+        (self.pkg / "loop").symlink_to(".")
+        for path in ("../members/slices/remove-member.md",
+                     "slices/../../members/slices/remove-member.md",
+                     "loop/../members/slices/remove-member.md"):
+            with self.subTest(path=path):
+                self.remove["doc"] = path
+                self.fails(("outside-package", "remove-member"))
+
+    def test_path_with_dots_that_stays_in_the_package(self):
+        (self.pkg / "a" / "b").mkdir(parents=True)
+        (self.pkg / "deep").symlink_to("a/b")
+        for path in ("slices/../decisions/session-store.md",
+                     "./slices/./remove-member.md",
+                     "deep/../../slices/remove-member.md"):
+            with self.subTest(path=path):
+                self.remove["doc"] = path
+                self.save()
+                self.check()
+
     def test_symlink_out_of_the_package(self):
         (self.tmp / "outside.md").write_text("# Outside\n")
         doc = self.pkg / "slices" / "remove-member.md"
@@ -386,6 +412,15 @@ class SpecPackageTest(unittest.TestCase):
         self.add_slice("a", depends_on=["b"])
         self.add_slice("b", depends_on=["a"])
         self.fails(("dependency-cycle", "audit-foundation"), ("dependency-cycle", "a"))
+
+    def test_cycles_that_share_a_slice_are_one_error(self):
+        self.audit["depends_on"] = ["remove-member", "list-members"]
+        self.add_slice("list-members", depends_on=["audit-foundation"])
+        error, = self.fails(("dependency-cycle", "audit-foundation"))
+        self.assertIn("audit-foundation, remove-member, list-members", error["message"])
+        for link in ("audit-foundation -> remove-member", "remove-member -> audit-foundation",
+                     "audit-foundation -> list-members", "list-members -> audit-foundation"):
+            self.assertIn(link, error["message"])
 
     def test_missing_dependency(self):
         self.remove["depends_on"] = []
